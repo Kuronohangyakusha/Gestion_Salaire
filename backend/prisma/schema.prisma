@@ -1,0 +1,135 @@
+ 
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Entreprise {
+  id           Int           @id @default(autoincrement())
+  nom          String
+  logo         String? 
+  adresse      String?
+  devise       String        @default("XOF")
+  typePeriode  String  
+  utilisateurs Utilisateur[]
+  employes     Employe[]
+  cyclesPaie   CyclePaie[]
+}
+
+model Utilisateur {
+  id           Int         @id @default(autoincrement())
+  email        String      @unique
+  motDePasse   String
+  role         Role
+  entrepriseId Int?
+  entreprise   Entreprise? @relation(fields: [entrepriseId], references: [id])
+  createdAt    DateTime    @default(now())
+
+   
+  refreshTokens RefreshToken[]
+}
+
+model Employe {
+  id          Int         @id @default(autoincrement())
+  nomComplet  String
+  poste       String
+  typeContrat TypeContrat
+  montantBase Float  
+  coordonnees String?  
+  actif       Boolean     @default(true)
+
+  entrepriseId Int
+  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+
+  bulletins Bulletin[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  statut     Boolean
+}
+
+model CyclePaie {
+  id        Int         @id @default(autoincrement())
+  annee     Int
+  mois      Int // 1 = Janvier, 12 = Décembre
+  typeCycle String // mensuel, hebdo, journalier
+  statut    StatutCycle @default(BROUILLON)
+
+  entrepriseId Int
+  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+
+  bulletins Bulletin[]
+}
+
+model Bulletin {
+  id              Int            @id @default(autoincrement())
+  brut            Float
+  deductions      Float          @default(0)
+  netAPayer       Float
+  statut          StatutBulletin @default(EN_ATTENTE)
+  employeId       Int
+  employe         Employe        @relation(fields: [employeId], references: [id])
+  cycleId         Int
+  cycle           CyclePaie      @relation(fields: [cycleId], references: [id])
+  paiements       Paiement[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  joursTravailles Int?
+}
+
+model Paiement {
+  id         Int          @id @default(autoincrement())
+  montant    Float
+  mode       ModePaiement
+  date       DateTime     @default(now())
+  bulletinId Int
+  bulletin   Bulletin     @relation(fields: [bulletinId], references: [id])
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+}
+
+model RefreshToken {
+  id        Int         @id @default(autoincrement())
+  token     String      @unique
+  userId    Int
+  user      Utilisateur @relation(fields: [userId], references: [id])
+  createdAt DateTime    @default(now())
+  expiresAt DateTime
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  CAISSIER
+}
+
+enum TypeContrat {
+  JOURNALIER
+  FIXE
+  HONORAIRE
+}
+
+enum StatutCycle {
+  BROUILLON
+  APPROUVE
+  CLOTURE
+}
+
+enum StatutBulletin {
+  EN_ATTENTE
+  PARTIEL
+  PAYE
+}
+
+
+
+enum ModePaiement {
+  ESPECES
+  VIREMENT
+  ORANGE_MONEY
+  WAVE
+  AUTRE
+}

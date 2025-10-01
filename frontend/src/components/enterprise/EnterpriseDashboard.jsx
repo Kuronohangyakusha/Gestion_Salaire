@@ -1,0 +1,201 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import axios from 'axios';
+import { useUtilisateur } from '../../contextes/UtilisateurContext';
+import { useEntreprise } from '../../contextes/EntrepriseContext';
+import { API_URL } from '../../data/ApiData';
+import EnterpriseSidebar from './EnterpriseSidebar';
+import DashboardKPI from './DashboardKPI';
+import PayrollChart from './PayrollChart';
+import UpcomingPayments from './UpcomingPayments';
+import EmployeList from './EmployeList';
+import CyclePaieList from './CyclePaieList';
+import PaymentList from './PaymentList';
+import PaymentForm from './PaymentForm';
+
+const EnterpriseDashboard = () => {
+  const { id } = useParams();
+  const { user, token, logout } = useUtilisateur();
+  const { entreprises } = useEntreprise();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [currentView, setCurrentView] = useState(user?.role === 'CAISSIER' ? 'payments' : 'dashboard');
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [entreprise, setEntreprise] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // If not authenticated, don't render anything (ProtectedRoute will handle redirect)
+  if (!user || !token) {
+    return null;
+  }
+
+  useEffect(() => {
+    const fetchEntreprise = async () => {
+      const entrepriseId = parseInt(id);
+
+      // Check access
+      if (user?.role !== 'SUPER_ADMIN' && (user?.role === 'ADMIN' || user?.role === 'CAISSIER') && user.entrepriseId !== entrepriseId) {
+        setError('Accès non autorisé à cette entreprise');
+        setLoading(false);
+        return;
+      }
+
+      // Try to find in context first (for SUPER_ADMIN)
+      let foundEntreprise = entreprises.find(ent => ent.id === entrepriseId);
+
+      if (!foundEntreprise) {
+        // Fetch individually
+        try {
+          const response = await axios.get(`${API_URL}/api/entreprises/${entrepriseId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          foundEntreprise = response.data;
+        } catch (err) {
+          setError('Erreur lors du chargement de l\'entreprise');
+          setLoading(false);
+          return;
+        }
+      }
+
+      setEntreprise(foundEntreprise);
+      setLoading(false);
+    };
+
+    if (user && token) {
+      fetchEntreprise();
+    }
+  }, [id, user, token, entreprises]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-indigo-600"></div>
+          <p className="mt-4 text-gray-600">Chargement de l'entreprise...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !entreprise) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Entreprise non trouvée</h2>
+          <p className="text-gray-600 mb-4">{error || "L'entreprise demandée n'existe pas ou vous n'avez pas accès."}</p>
+          <Link
+            to="/home"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
+          >
+            Retour à l'accueil
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const renderContent = () => {
+    switch (currentView) {
+      case 'dashboard':
+        if (user?.role === 'CAISSIER') {
+          return (
+            <div className="space-y-6">
+              <div className="bg-white p-6 rounded-lg shadow">
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">Tableau de bord des paiements</h2>
+                <p className="text-gray-600">Gérez les paiements de votre entreprise.</p>
+              </div>
+              <UpcomingPayments entrepriseId={parseInt(id)} />
+            </div>
+          );
+        }
+        return (
+          <div className="space-y-6">
+            <DashboardKPI entrepriseId={parseInt(id)} />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <PayrollChart entrepriseId={parseInt(id)} />
+              <UpcomingPayments entrepriseId={parseInt(id)} />
+            </div>
+          </div>
+        );
+      case 'employees':
+        return <EmployeList entrepriseId={parseInt(id)} />;
+      case 'payroll':
+        return <CyclePaieList entrepriseId={parseInt(id)} />;
+      case 'payments':
+        return (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Gestion des paiements</h2>
+              {user && (user.role === 'ADMIN' || user.role === 'CAISSIER' || user.role === 'SUPER_ADMIN') && (
+                <button
+                  onClick={() => setShowPaymentForm(true)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
+                >
+                  Nouveau paiement
+                </button>
+              )}
+            </div>
+            <PaymentList entrepriseId={parseInt(id)} />
+          </div>
+        );
+      default:
+        return <div>Vue non trouvée</div>;
+    }
+  };
+
+  return (
+    <div className="flex h-screen bg-gray-100">
+      <EnterpriseSidebar
+        isOpen={sidebarOpen}
+        setIsOpen={setSidebarOpen}
+        entreprise={entreprise}
+        user={user}
+        currentView={currentView}
+        setCurrentView={setCurrentView}
+      />
+
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <header className="flex items-center justify-between px-6 py-4 bg-white border-b border-gray-200">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="text-gray-500 focus:outline-none focus:text-gray-700 lg:hidden"
+          >
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <div>
+            <h1 className="text-2xl font-semibold text-gray-900">{entreprise.nom}</h1>
+            <p className="text-sm text-gray-500">Tableau de bord</p>
+          </div>
+          <div className="flex items-center">
+            <span className="text-sm text-gray-700 mr-4">Bienvenue, {user?.prenom} {user?.nom}</span>
+            <button
+              onClick={logout}
+              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium"
+            >
+              Déconnexion
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-6">
+          {renderContent()}
+        </main>
+      </div>
+
+      {showPaymentForm && (
+        <PaymentForm
+          entrepriseId={parseInt(id)}
+          onClose={() => setShowPaymentForm(false)}
+          onPaymentCreated={() => {
+            setShowPaymentForm(false);
+             
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+export default EnterpriseDashboard;

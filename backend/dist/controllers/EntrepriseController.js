@@ -1,0 +1,113 @@
+import { EntrepriseService } from '../services/EntrepriseService.js';
+export class EntrepriseController {
+    service = new EntrepriseService();
+    async getAll(req, res) {
+        try {
+            const entreprises = await this.service.getAll();
+            res.json(entreprises);
+        }
+        catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    async getById(req, res) {
+        try {
+            const idStr = req.params.id;
+            if (!idStr) {
+                return res.status(400).json({ error: 'ID is required' });
+            }
+            const id = parseInt(idStr);
+            const entreprise = await this.service.getById(id);
+            if (!entreprise) {
+                return res.status(404).json({ error: 'Entreprise not found' });
+            }
+            res.json(entreprise);
+        }
+        catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    async create(req, res) {
+        try {
+            const data = req.body;
+            const entreprise = await this.service.create(data);
+            res.status(201).json(entreprise);
+        }
+        catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    async update(req, res) {
+        try {
+            const idStr = req.params.id;
+            if (!idStr) {
+                return res.status(400).json({ error: 'ID is required' });
+            }
+            const id = parseInt(idStr);
+            const data = req.body;
+            const entreprise = await this.service.update(id, data);
+            res.json(entreprise);
+        }
+        catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    async delete(req, res) {
+        try {
+            const idStr = req.params.id;
+            if (!idStr) {
+                return res.status(400).json({ error: 'ID is required' });
+            }
+            const id = parseInt(idStr);
+            await this.service.delete(id);
+            res.status(204).send();
+        }
+        catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    // Additional endpoints for enterprise data
+    async getEmployees(req, res) {
+        try {
+            const idStr = req.params.id;
+            if (!idStr) {
+                return res.status(400).json({ error: 'ID is required' });
+            }
+            const entrepriseId = parseInt(idStr);
+            const employees = await this.service.getEmployees(entrepriseId);
+            res.json(employees);
+        }
+        catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    async getUsers(req, res) {
+        try {
+            const idStr = req.params.id;
+            if (!idStr) {
+                return res.status(400).json({ error: 'ID is required' });
+            }
+            const entrepriseId = parseInt(idStr);
+            const users = await this.service.getUsers(entrepriseId);
+            res.json(users);
+        }
+        catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    async getPayments(req, res) {
+        try {
+            const idStr = req.params.id;
+            if (!idStr) {
+                return res.status(400).json({ error: 'ID is required' });
+            }
+            const entrepriseId = parseInt(idStr);
+            const payments = await this.service.getPayments(entrepriseId);
+            res.json(payments);
+        }
+        catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+}
+//# sourceMappingURL=EntrepriseController.js.map
