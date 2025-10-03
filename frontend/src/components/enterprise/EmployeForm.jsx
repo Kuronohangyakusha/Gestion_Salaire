@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useEmploye } from '../../contextes/EmployeContext';
+import { API_URL } from '../../data/ApiData';
 
 const EmployeForm = ({ entrepriseId, employe, onClose }) => {
   const { createEmploye, updateEmploye } = useEmploye();
@@ -49,18 +50,68 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
       montantBase: parseFloat(formData.montantBase.replace(',', '.')),
     };
 
-    let result;
-    if (employe) {
-      result = await updateEmploye(employe.id, submitData);
-    } else {
-      result = await createEmploye(submitData);
-    }
+    try {
+      if (employe) {
+        // Pour la modification, comportement normal
+        const result = await updateEmploye(employe.id, submitData);
+        setLoading(false);
+        if (result.success) {
+          onClose();
+        } else {
+          setError(result.message);
+        }
+      } else {
+        // Pour la création, gérer le PDF de la carte de pointage
+        const response = await fetch(`${API_URL}/api/employes`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify(submitData)
+        });
 
-    setLoading(false);
-    if (result.success) {
-      onClose();
-    } else {
-      setError(result.message);
+        if (response.ok) {
+          // Si c'est un PDF (carte de pointage), le télécharger
+          const contentType = response.headers.get('content-type');
+          if (contentType && contentType.includes('application/pdf')) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `carte-pointage-${formData.nomComplet.replace(/\s+/g, '-')}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            // Fermer le formulaire
+            onClose();
+          } else {
+            // Si c'est du JSON normal, essayer de le parser
+            try {
+              const result = await response.json();
+              onClose();
+            } catch (jsonError) {
+              // Si parsing JSON échoue, fermer quand même
+              onClose();
+            }
+          }
+        } else {
+          // Essayer de parser l'erreur, sinon message générique
+          try {
+            const errorData = await response.json();
+            setError(errorData.error || 'Erreur lors de la création');
+          } catch (jsonError) {
+            setError('Erreur lors de la création de l\'employé');
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      setError('Erreur lors de la création de l\'employé');
+    } finally {
+      setLoading(false);
     }
   };
 

@@ -54,6 +54,29 @@ export class CyclePaieService {
             await prisma.bulletin.create({ data: bulletinData });
         }
     }
+    async generateBulletins(cycleId) {
+        // Get the cycle to check its status and entreprise
+        const cycle = await this.repository.findById(cycleId);
+        if (!cycle) {
+            throw new Error('Cycle de paie non trouvé');
+        }
+        if (cycle.statut !== 'BROUILLON') {
+            throw new Error('Impossible de générer des bulletins : le cycle n\'est pas en brouillon');
+        }
+        // Check if bulletins already exist
+        const existingBulletins = await this.bulletinRepository.findByCycle(cycleId);
+        if (existingBulletins.length > 0) {
+            throw new Error('Des bulletins existent déjà pour ce cycle');
+        }
+        // Generate bulletins for all active employees
+        await this.generateBulletinsForCycle(cycleId, cycle.entrepriseId);
+        // Return updated cycle with bulletins
+        const updatedCycle = await this.repository.findById(cycleId);
+        if (!updatedCycle) {
+            throw new Error('Erreur lors de la récupération du cycle mis à jour');
+        }
+        return updatedCycle;
+    }
     async closeCycle(cycleId) {
         // Check if all bulletins are paid
         const unpaidBulletins = await this.bulletinRepository.findUnpaidByCycle(cycleId);

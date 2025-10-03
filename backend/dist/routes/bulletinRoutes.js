@@ -13,5 +13,6 @@ router.get('/cycle/:cycleId', authenticateToken, authorizeRoles('ADMIN', 'CAISSI
 router.get('/employe/:employeId', authenticateToken, authorizeRoles('ADMIN', 'CAISSIER'), (req, res) => controller.getByEmploye(req, res));
 router.get('/entreprise/:entrepriseId', authenticateToken, authorizeRoles('ADMIN', 'CAISSIER'), (req, res) => controller.getByEntreprise(req, res));
 router.put('/:id/mark-paid', authenticateToken, authorizeRoles('CAISSIER'), (req, res) => controller.markAsPaid(req, res));
+router.get('/:id/pdf', authenticateToken, authorizeRoles('ADMIN', 'CAISSIER'), (req, res) => controller.generatePDF(req, res));
 export default router;
 //# sourceMappingURL=bulletinRoutes.js.map

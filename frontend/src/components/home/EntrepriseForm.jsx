@@ -9,6 +9,10 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
     adresse: '',
     devise: 'XOF',
     typePeriode: 'MENSUEL',
+    adminUser: {
+      email: '',
+      motDePasse: '',
+    },
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -21,15 +25,48 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
         adresse: entreprise.adresse || '',
         devise: entreprise.devise || 'XOF',
         typePeriode: entreprise.typePeriode || 'MENSUEL',
+        adminUser: {
+          email: '',
+          motDePasse: '',
+        },
+      });
+    } else {
+      setFormData({
+        nom: '',
+        logo: '',
+        adresse: '',
+        devise: 'XOF',
+        typePeriode: 'MENSUEL',
+        adminUser: {
+          email: '',
+          motDePasse: '',
+        },
       });
     }
   }, [entreprise]);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value, type, files } = e.target;
+    if (name.startsWith('adminUser.')) {
+      const field = name.split('.')[1];
+      setFormData({
+        ...formData,
+        adminUser: {
+          ...formData.adminUser,
+          [field]: value,
+        },
+      });
+    } else if (type === 'file') {
+      setFormData({
+        ...formData,
+        [name]: files[0],
+      });
+    } else {
+      setFormData({
+        ...formData,
+        [name]: value,
+      });
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -37,11 +74,24 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
     setLoading(true);
     setError('');
 
+    const formDataToSend = new FormData();
+    formDataToSend.append('nom', formData.nom);
+    if (formData.logo instanceof File) {
+      formDataToSend.append('logo', formData.logo);
+    }
+    formDataToSend.append('adresse', formData.adresse);
+    formDataToSend.append('devise', formData.devise);
+    formDataToSend.append('typePeriode', formData.typePeriode);
+    if (!entreprise) {
+      formDataToSend.append('adminUser[email]', formData.adminUser.email);
+      formDataToSend.append('adminUser[motDePasse]', formData.adminUser.motDePasse);
+    }
+
     let result;
     if (entreprise) {
-      result = await updateEntreprise(entreprise.id, formData);
+      result = await updateEntreprise(entreprise.id, formDataToSend);
     } else {
-      result = await createEntreprise(formData);
+      result = await createEntreprise(formDataToSend);
     }
 
     setLoading(false);
@@ -79,13 +129,12 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
                 Logo
               </label>
               <input
-                type="text"
+                type="file"
                 name="logo"
                 id="logo"
-                value={formData.logo}
+                accept="image/*"
                 onChange={handleChange}
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="logo1.png ou https://example.com/logo.png"
               />
             </div>
             <div>
@@ -134,6 +183,38 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
                 <option value="JOURNALIER">Journalier</option>
               </select>
             </div>
+            {!entreprise && (
+              <>
+                <div>
+                  <label htmlFor="adminUser.email" className="block text-sm font-medium text-gray-700">
+                    Email de l'admin
+                  </label>
+                  <input
+                    type="email"
+                    name="adminUser.email"
+                    id="adminUser.email"
+                    required
+                    value={formData.adminUser.email}
+                    onChange={handleChange}
+                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="adminUser.motDePasse" className="block text-sm font-medium text-gray-700">
+                    Mot de passe de l'admin
+                  </label>
+                  <input
+                    type="password"
+                    name="adminUser.motDePasse"
+                    id="adminUser.motDePasse"
+                    required
+                    value={formData.adminUser.motDePasse}
+                    onChange={handleChange}
+                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  />
+                </div>
+              </>
+            )}
             {error && (
               <div className="text-red-600 text-sm">
                 {error}

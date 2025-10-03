@@ -18,6 +18,7 @@ model Entreprise {
   utilisateurs Utilisateur[]
   employes     Employe[]
   cyclesPaie   CyclePaie[]
+  pointages    Pointage[]
 }
 
 model Utilisateur {
@@ -46,6 +47,7 @@ model Employe {
   entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
 
   bulletins Bulletin[]
+  pointages Pointage[]
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   statut     Boolean
@@ -100,10 +102,26 @@ model RefreshToken {
   expiresAt DateTime
 }
 
+model Pointage {
+  id           Int           @id @default(autoincrement())
+  employeId    Int
+  employe      Employe       @relation(fields: [employeId], references: [id])
+  entrepriseId Int
+  entreprise   Entreprise    @relation(fields: [entrepriseId], references: [id])
+  date         DateTime      @default(now())
+  heureArrivee DateTime?
+  heureDepart  DateTime?
+  statut       StatutPointage @default(PRESENT)
+  qrCode       String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
 enum Role {
   SUPER_ADMIN
   ADMIN
   CAISSIER
+  VIGILE
 }
 
 enum TypeContrat {
@@ -132,4 +150,10 @@ enum ModePaiement {
   ORANGE_MONEY
   WAVE
   AUTRE
+}
+
+enum StatutPointage {
+  PRESENT
+  ABSENT
+  RETARD
 }

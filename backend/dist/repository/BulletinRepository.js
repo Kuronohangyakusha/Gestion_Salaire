@@ -14,7 +14,11 @@ export class BulletinRepository {
         return prisma.bulletin.findUnique({
             where: { id },
             include: {
-                employe: true,
+                employe: {
+                    include: {
+                        entreprise: true
+                    }
+                },
                 cycle: true,
                 paiements: true
             }

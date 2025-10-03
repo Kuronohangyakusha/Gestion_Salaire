@@ -10,5 +10,6 @@ export declare class BulletinController {
     getByEmploye(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     getByEntreprise(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     markAsPaid(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
+    generatePDF(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
 }
 //# sourceMappingURL=BulletinController.d.ts.map

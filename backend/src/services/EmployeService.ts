@@ -1,5 +1,8 @@
-import type { Employe } from '@prisma/client';
+import type { Employe, Paiement } from '@prisma/client';
 import { EmployeRepository } from '../repository/EmployeRepository.js';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 export class EmployeService {
   private repository = new EmployeRepository();
@@ -35,5 +38,25 @@ export class EmployeService {
 
   async delete(id: number): Promise<void> {
     return this.repository.delete(id);
+  }
+
+  async getPayments(employeId: number): Promise<Paiement[]> {
+    return prisma.paiement.findMany({
+      where: {
+        bulletin: {
+          employeId
+        }
+      },
+      include: {
+        bulletin: {
+          include: {
+            cycle: true
+          }
+        }
+      },
+      orderBy: {
+        date: 'desc'
+      }
+    });
   }
 }

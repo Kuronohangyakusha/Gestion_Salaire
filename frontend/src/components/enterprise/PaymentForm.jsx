@@ -51,11 +51,29 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
         bulletinId: parseInt(formData.bulletinId)
       };
 
-      await axios.post(`${API_URL}/api/paiements`, paymentData, {
+      const response = await axios.post(`${API_URL}/api/paiements`, paymentData, {
         headers: {
           Authorization: `Bearer ${token}`
         }
       });
+
+      const paymentId = response.data.id;
+
+      // Télécharger automatiquement le reçu PDF
+      const pdfResponse = await axios.get(`${API_URL}/api/paiements/${paymentId}/pdf`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        responseType: 'blob'
+      });
+
+      const url = window.URL.createObjectURL(new Blob([pdfResponse.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `recu-paiement-${paymentId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
 
       onPaymentCreated && onPaymentCreated();
       onClose();

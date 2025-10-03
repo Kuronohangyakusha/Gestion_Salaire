@@ -15,19 +15,58 @@ export class DashboardController {
             // Get employees count
             const employees = await this.employeService.getAllByEntreprise(entrepriseId);
             const activeEmployees = employees.filter(emp => emp.actif).length;
-            // Calculate total payroll
-            const totalPayroll = employees
-                .filter(emp => emp.actif)
-                .reduce((sum, emp) => sum + emp.montantBase, 0);
-            // Get real payments data
-            const payments = await this.paiementService.getByEntreprise(entrepriseId);
-            const paidAmount = payments.reduce((sum, payment) => sum + payment.montant, 0);
+            // Get current cycle (latest cycle)
+            const currentCycle = await prisma.cyclePaie.findFirst({
+                where: { entrepriseId },
+                orderBy: { id: 'desc' }
+            });
+            let totalPayroll = 0;
+            let paidAmount = 0;
+            if (currentCycle) {
+                // Get bulletins for current cycle
+                const bulletins = await prisma.bulletin.findMany({
+                    where: { cycleId: currentCycle.id },
+                    include: { paiements: true }
+                });
+                // Calculate total payroll for current cycle
+                totalPayroll = bulletins.reduce((sum, bulletin) => sum + bulletin.netAPayer, 0);
+                // Calculate paid amount for current cycle
+                paidAmount = bulletins.reduce((sum, bulletin) => sum + bulletin.paiements.reduce((pSum, payment) => pSum + payment.montant, 0), 0);
+            }
+            else {
+                // Fallback to base salaries if no cycle
+                totalPayroll = employees
+                    .filter(emp => emp.actif)
+                    .reduce((sum, emp) => sum + emp.montantBase, 0);
+                paidAmount = 0;
+            }
             const remainingAmount = totalPayroll - paidAmount;
+            // Get attendance statistics for today
+            const today = new Date();
+            const startOfDay = new Date(today);
+            startOfDay.setHours(0, 0, 0, 0);
+            const endOfDay = new Date(today);
+            endOfDay.setHours(23, 59, 59, 999);
+            const todayAttendances = await prisma.pointage.findMany({
+                where: {
+                    entrepriseId,
+                    date: {
+                        gte: startOfDay,
+                        lte: endOfDay
+                    }
+                }
+            });
+            const presentToday = todayAttendances.filter(att => att.statut === 'PRESENT').length;
+            const lateToday = todayAttendances.filter(att => att.statut === 'RETARD').length;
+            const absentToday = Math.max(0, activeEmployees - presentToday - lateToday);
             const kpis = {
                 totalPayroll,
                 paidAmount,
                 remainingAmount,
-                activeEmployees
+                activeEmployees,
+                presentToday,
+                lateToday,
+                absentToday
             };
             res.json(kpis);
         }

@@ -4,6 +4,9 @@
     "seed": "node prisma/seed.js"
   },
   "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
     "seed": ""
   },
   "devDependencies": {
@@ -11,6 +14,8 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
+    "@types/puppeteer": "^5.4.7",
     "prisma": "^6.16.3",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.2"
@@ -22,6 +27,8 @@
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "puppeteer": "^21.0.0",
+    "puppeteer-core": "^21.0.0"
   }
 }

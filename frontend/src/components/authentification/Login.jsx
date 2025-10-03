@@ -12,12 +12,24 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    // Validation
+    if (!email) {
+      setError('L\'adresse email est requise');
+      return;
+    }
+    if (!email.includes('@')) {
+      setError('L\'adresse email n\'est pas valide');
+      return;
+    }
+    if (!password) {
+      setError('Le mot de passe est requis');
+      return;
+    }
+
     const result = await login(email, password);
     if (result.success) {
-      // Redirect based on role
-      const { user } = useUtilisateur();
-      const redirectPath = user.role === 'SUPER_ADMIN' ? '/home' : user.role === 'ADMIN' ? `/enterprise/${user.entrepriseId}` : '/home';
-      navigate(redirectPath);
+      navigate('/');
     } else {
       setError(result.message);
     }
@@ -40,9 +52,8 @@ const Login = () => {
               <input
                 id="email"
                 name="email"
-                type="email"
+                type="text"
                 autoComplete="email"
-                required
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
                 placeholder="Adresse email"
                 value={email}
@@ -58,7 +69,6 @@ const Login = () => {
                 name="password"
                 type="password"
                 autoComplete="current-password"
-                required
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
                 placeholder="Mot de passe"
                 value={password}
@@ -83,14 +93,6 @@ const Login = () => {
             </button>
           </div>
 
-          <div className="text-center">
-            <Link
-              to="/register"
-              className="font-medium text-indigo-600 hover:text-indigo-500"
-            >
-              Pas de compte ? S'inscrire
-            </Link>
-          </div>
         </form>
       </div>
     </div>

@@ -11,5 +11,6 @@ router.delete('/:id', authenticateToken, authorizeRoles('CAISSIER'), (req, res) 
 // Additional routes
 router.get('/bulletin/:bulletinId', authenticateToken, authorizeRoles('CAISSIER', 'ADMIN'), (req, res) => controller.getByBulletin(req, res));
 router.get('/entreprise/:entrepriseId', authenticateToken, authorizeRoles('CAISSIER', 'ADMIN'), (req, res) => controller.getByEntreprise(req, res));
+router.get('/:id/pdf', authenticateToken, authorizeRoles('CAISSIER', 'ADMIN'), (req, res) => controller.generatePDF(req, res));
 export default router;
 //# sourceMappingURL=paiementRoutes.js.map

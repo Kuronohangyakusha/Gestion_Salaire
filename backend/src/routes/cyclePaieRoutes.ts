@@ -13,6 +13,7 @@ router.delete('/:id', authenticateToken, authorizeRoles('ADMIN'), (req, res) => 
 
 // Additional routes
 router.get('/entreprise/:entrepriseId', authenticateToken, authorizeRoles('ADMIN', 'CAISSIER'), (req, res) => controller.getByEntreprise(req, res));
+router.post('/:id/generate-bulletins', authenticateToken, authorizeRoles('ADMIN'), (req, res) => controller.generateBulletins(req, res));
 router.put('/:id/close', authenticateToken, authorizeRoles('ADMIN'), (req, res) => controller.closeCycle(req, res));
 
 export default router;

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `Utilisateur` MODIFY `role` ENUM('SUPER_ADMIN', 'ADMIN', 'CAISSIER', 'VIGILE') NOT NULL;

@@ -5,7 +5,20 @@ export class PaiementRepository {
         return prisma.paiement.findMany();
     }
     async findById(id) {
-        return prisma.paiement.findUnique({ where: { id } });
+        return prisma.paiement.findUnique({
+            where: { id },
+            include: {
+                bulletin: {
+                    include: {
+                        employe: {
+                            include: {
+                                entreprise: true
+                            }
+                        }
+                    }
+                }
+            }
+        });
     }
     async create(data) {
         return prisma.paiement.create({ data });

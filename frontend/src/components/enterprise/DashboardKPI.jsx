@@ -10,6 +10,9 @@ const DashboardKPI = ({ entrepriseId }) => {
     montantPaye: 0,
     montantRestant: 0,
     employesActifs: 0,
+    presentToday: 0,
+    lateToday: 0,
+    absentToday: 0,
   });
   const [loading, setLoading] = useState(true);
 
@@ -32,6 +35,9 @@ const DashboardKPI = ({ entrepriseId }) => {
         montantPaye: response.data.paidAmount,
         montantRestant: response.data.remainingAmount,
         employesActifs: response.data.activeEmployees,
+        presentToday: response.data.presentToday || 0,
+        lateToday: response.data.lateToday || 0,
+        absentToday: response.data.absentToday || 0,
       });
     } catch (error) {
       console.error('Error fetching KPIs:', error);
@@ -61,7 +67,7 @@ const DashboardKPI = ({ entrepriseId }) => {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex items-center">
           <div className="p-2 bg-blue-100 rounded-lg">
@@ -106,6 +112,42 @@ const DashboardKPI = ({ entrepriseId }) => {
           <div className="ml-4">
             <p className="text-sm font-medium text-gray-600">Employés actifs</p>
             <p className="text-2xl font-bold text-gray-900">{kpis.employesActifs}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow p-6">
+        <div className="flex items-center">
+          <div className="p-2 bg-green-100 rounded-lg">
+            <span className="text-2xl">✅</span>
+          </div>
+          <div className="ml-4">
+            <p className="text-sm font-medium text-gray-600">Présents aujourd'hui</p>
+            <p className="text-2xl font-bold text-gray-900">{kpis.presentToday}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow p-6">
+        <div className="flex items-center">
+          <div className="p-2 bg-yellow-100 rounded-lg">
+            <span className="text-2xl">⏰</span>
+          </div>
+          <div className="ml-4">
+            <p className="text-sm font-medium text-gray-600">Retards aujourd'hui</p>
+            <p className="text-2xl font-bold text-gray-900">{kpis.lateToday}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow p-6">
+        <div className="flex items-center">
+          <div className="p-2 bg-red-100 rounded-lg">
+            <span className="text-2xl">❌</span>
+          </div>
+          <div className="ml-4">
+            <p className="text-sm font-medium text-gray-600">Absents aujourd'hui</p>
+            <p className="text-2xl font-bold text-gray-900">{kpis.absentToday}</p>
           </div>
         </div>
       </div>

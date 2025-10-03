@@ -18,7 +18,7 @@ export const EntrepriseProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const { token, user, isSuperAdmin } = useUtilisateur();
-  const shouldFetchEntreprises = token && user && isSuperAdmin();
+  const shouldFetchEntreprises = token && user;
 
   const axiosInstance = axios.create({
     baseURL: API_URL,
@@ -28,13 +28,21 @@ export const EntrepriseProvider = ({ children }) => {
   });
 
   const fetchEntreprises = async () => {
-    if (!isSuperAdmin()) return;
-
     setLoading(true);
     setError(null);
     try {
-      const response = await axiosInstance.get('/api/entreprises');
-      setEntreprises(response.data);
+      if (isSuperAdmin()) {
+        // SUPER_ADMIN voit toutes les entreprises
+        const response = await axiosInstance.get('/api/entreprises');
+        setEntreprises(response.data);
+      } else if (user?.entrepriseId) {
+        // Autres rôles voient seulement leur entreprise
+        const response = await axiosInstance.get(`/api/entreprises/${user.entrepriseId}`);
+        setEntreprises([response.data]);
+      } else {
+        // Utilisateur sans entreprise assignée
+        setEntreprises([]);
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Erreur lors du chargement des entreprises');
     } finally {
@@ -90,6 +98,9 @@ export const EntrepriseProvider = ({ children }) => {
   useEffect(() => {
     if (shouldFetchEntreprises) {
       fetchEntreprises();
+    } else {
+      // Si l'utilisateur change de rôle ou se déconnecte, vider la liste
+      setEntreprises([]);
     }
   }, [shouldFetchEntreprises]);
 

@@ -10,6 +10,7 @@ export declare class CyclePaieService {
     delete(id: number): Promise<void>;
     getByEntreprise(entrepriseId: number): Promise<CyclePaie[]>;
     private generateBulletinsForCycle;
+    generateBulletins(cycleId: number): Promise<CyclePaie>;
     closeCycle(cycleId: number): Promise<CyclePaie>;
 }
 //# sourceMappingURL=CyclePaieService.d.ts.map

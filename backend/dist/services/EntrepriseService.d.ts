@@ -3,7 +3,10 @@ export declare class EntrepriseService {
     private repository;
     getAll(): Promise<Entreprise[]>;
     getById(id: number): Promise<Entreprise | null>;
-    create(data: Omit<Entreprise, 'id'>): Promise<Entreprise>;
+    create(data: Omit<Entreprise, 'id'>, adminUser?: {
+        email: string;
+        motDePasse: string;
+    }): Promise<Entreprise>;
     update(id: number, data: Partial<Entreprise>): Promise<Entreprise>;
     delete(id: number): Promise<void>;
     getEmployees(entrepriseId: number): Promise<Employe[]>;

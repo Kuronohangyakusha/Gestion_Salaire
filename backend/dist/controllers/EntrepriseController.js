@@ -17,6 +17,10 @@ export class EntrepriseController {
                 return res.status(400).json({ error: 'ID is required' });
             }
             const id = parseInt(idStr);
+            // Vérifier que l'utilisateur peut accéder à cette entreprise
+            if (req.user.role !== 'SUPER_ADMIN' && req.user.entrepriseId !== id) {
+                return res.status(403).json({ error: 'Accès non autorisé à cette entreprise' });
+            }
             const entreprise = await this.service.getById(id);
             if (!entreprise) {
                 return res.status(404).json({ error: 'Entreprise not found' });
@@ -29,8 +33,11 @@ export class EntrepriseController {
     }
     async create(req, res) {
         try {
-            const data = req.body;
-            const entreprise = await this.service.create(data);
+            const { adminUser, ...entrepriseData } = req.body;
+            if (req.file) {
+                entrepriseData.logo = req.file.filename;
+            }
+            const entreprise = await this.service.create(entrepriseData, adminUser);
             res.status(201).json(entreprise);
         }
         catch (error) {
@@ -45,6 +52,9 @@ export class EntrepriseController {
             }
             const id = parseInt(idStr);
             const data = req.body;
+            if (req.file) {
+                data.logo = req.file.filename;
+            }
             const entreprise = await this.service.update(id, data);
             res.json(entreprise);
         }

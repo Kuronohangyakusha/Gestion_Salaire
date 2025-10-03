@@ -1,4 +1,6 @@
 import { EmployeRepository } from '../repository/EmployeRepository.js';
+import { PrismaClient } from '@prisma/client';
+const prisma = new PrismaClient();
 export class EmployeService {
     repository = new EmployeRepository();
     async getAll() {
@@ -21,6 +23,25 @@ export class EmployeService {
     }
     async delete(id) {
         return this.repository.delete(id);
+    }
+    async getPayments(employeId) {
+        return prisma.paiement.findMany({
+            where: {
+                bulletin: {
+                    employeId
+                }
+            },
+            include: {
+                bulletin: {
+                    include: {
+                        cycle: true
+                    }
+                }
+            },
+            orderBy: {
+                date: 'desc'
+            }
+        });
     }
 }
 //# sourceMappingURL=EmployeService.js.map

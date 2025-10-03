@@ -6,11 +6,27 @@ const EnterpriseSidebar = ({ isOpen, setIsOpen, entreprise, user, currentView, s
   const { logout } = useUtilisateur();
 
   const getMenuItems = () => {
+    // Rôles spéciaux avec accès limité
+    if (user?.role === 'VIGILE') {
+      return [
+        { name: 'Pointage QR', view: 'attendance', icon: '📱', roles: ['VIGILE'] }
+      ];
+    }
+
+    if (user?.role === 'CAISSIER') {
+      return [
+        { name: 'Tableau de bord', view: 'dashboard', icon: '📊', roles: ['CAISSIER'] },
+        { name: 'Paiements', view: 'payments', icon: '💳', roles: ['CAISSIER'] },
+      ];
+    }
+
+    // Rôles standards
     const allItems = [
       { name: 'Tableau de bord', view: 'dashboard', icon: '📊', roles: ['ADMIN', 'CAISSIER', 'SUPER_ADMIN'] },
       { name: 'Employés', view: 'employees', icon: '👥', roles: ['ADMIN', 'SUPER_ADMIN'] },
       { name: 'Bulletins de paie', view: 'payroll', icon: '💰', roles: ['ADMIN', 'SUPER_ADMIN'] },
       { name: 'Paiements', view: 'payments', icon: '💳', roles: ['ADMIN', 'CAISSIER', 'SUPER_ADMIN'] },
+      { name: 'Pointage QR', view: 'attendance', icon: '📱', roles: ['ADMIN', 'SUPER_ADMIN', 'VIGILE'] },
     ];
 
     return allItems.filter(item => item.roles.includes(user?.role) || user?.role === 'SUPER_ADMIN');

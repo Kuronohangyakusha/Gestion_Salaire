@@ -14,12 +14,28 @@ export const useUtilisateur = () => {
 };
 
 export const UtilisateurProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token') || null);
   const [loading, setLoading] = useState(false);
 
+  // Initialiser l'utilisateur immédiatement si un token existe
+  const getInitialUser = () => {
+    const storedToken = localStorage.getItem('token');
+    if (storedToken) {
+      try {
+        return jwtDecode(storedToken);
+      } catch (error) {
+        console.error('Invalid stored token:', error);
+        localStorage.removeItem('token');
+        return null;
+      }
+    }
+    return null;
+  };
+
+  const [user, setUser] = useState(getInitialUser());
+
   useEffect(() => {
-    if (token) {
+    if (token && !user) {
       try {
         const decoded = jwtDecode(token);
         setUser(decoded);
@@ -28,20 +44,24 @@ export const UtilisateurProvider = ({ children }) => {
         logout();
       }
     }
-  }, [token]);
+  }, [token, user]);
 
   const login = async (email, password) => {
     setLoading(true);
     try {
+      console.log('Attempting login for:', email);
       const response = await axios.post(`${API_URL}/api/utilisateurs/login`, { email, password });
       const { accessToken } = response.data;
+      console.log('Login successful, token received');
       setToken(accessToken);
       localStorage.setItem('token', accessToken);
       const decoded = jwtDecode(accessToken);
+      console.log('Decoded user:', decoded);
       setUser(decoded);
       return { success: true };
     } catch (error) {
       console.error('Login error:', error);
+      console.error('Error details:', error.response?.data);
       return { success: false, message: error.response?.data?.message || 'Erreur de connexion' };
     } finally {
       setLoading(false);

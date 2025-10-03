@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import type { Utilisateur } from '@prisma/client';
 import { UtilisateurService } from '../services/UtilisateurService.js';
 import { AuthService } from '../services/AuthService.js';
 
@@ -32,10 +33,16 @@ export class UtilisateurController {
     }
   }
 
-  async create(req: Request, res: Response) {
+  async create(req: any, res: Response) {
     try {
-      const data = req.body;
-      const utilisateur = await this.service.create(data);
+      const { email, motDePasse } = req.body;
+      const data = {
+        email,
+        motDePasse,
+        role: 'CAISSIER' as const,
+        entrepriseId: req.user.entrepriseId,
+      } as Omit<Utilisateur, 'id' | 'createdAt'>;
+      const utilisateur = await this.service.create(data as any);
       res.status(201).json(utilisateur);
     } catch (error) {
       res.status(500).json({ error: 'Internal server error' });
@@ -85,9 +92,9 @@ export class UtilisateurController {
     }
   }
 
-  async register(req: Request, res: Response) {
+  async register(req: any, res: Response) {
     try {
-      const userData = req.body;
+      const userData = { ...req.body, role: 'SUPER_ADMIN' };
       const result = await this.authService.register(userData);
       res.status(201).json(result);
     } catch (error: any) {

@@ -1,4 +1,4 @@
-import type { Employe } from '@prisma/client';
+import type { Employe, Paiement } from '@prisma/client';
 export declare class EmployeService {
     private repository;
     getAll(): Promise<Employe[]>;
@@ -13,5 +13,6 @@ export declare class EmployeService {
     create(data: Omit<Employe, 'id'>): Promise<Employe>;
     update(id: number, data: Partial<Employe>): Promise<Employe>;
     delete(id: number): Promise<void>;
+    getPayments(employeId: number): Promise<Paiement[]>;
 }
 //# sourceMappingURL=EmployeService.d.ts.map

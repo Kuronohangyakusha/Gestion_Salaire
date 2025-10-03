@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { PaiementService } from '../services/PaiementService.js';
+import puppeteer from 'puppeteer';
 
 export class PaiementController {
   private service = new PaiementService();
@@ -36,7 +37,8 @@ export class PaiementController {
       const paiement = await this.service.create(data);
       res.status(201).json(paiement);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      console.error('Error creating payment:', error);
+      res.status(500).json({ error: (error as Error).message || 'Internal server error' });
     }
   }
 
@@ -94,6 +96,67 @@ export class PaiementController {
       res.json(payments);
     } catch (error) {
       res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+
+  async generatePDF(req: Request, res: Response) {
+    try {
+      const idStr = req.params.id;
+      if (!idStr) {
+        return res.status(400).json({ error: 'ID is required' });
+      }
+      const id = parseInt(idStr);
+      const paiement = await this.service.getById(id) as any;
+      if (!paiement) {
+        return res.status(404).json({ error: 'Paiement not found' });
+      }
+
+      const browser = await puppeteer.launch({
+        headless: "new",
+        executablePath: '/usr/bin/google-chrome',
+        args: ['--no-sandbox', '--disable-setuid-sandbox']
+      });
+      const page = await browser.newPage();
+
+      const html = `
+        <html>
+          <head>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; }
+              .header { text-align: center; margin-bottom: 30px; }
+              .info { margin-bottom: 20px; }
+              .amount { margin-top: 30px; font-size: 18px; font-weight: bold; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1>Reçu de Paiement</h1>
+              <h2>${paiement.bulletin.employe.nomComplet}</h2>
+            </div>
+            <div class="info">
+              <p><strong>Poste:</strong> ${paiement.bulletin.employe.poste}</p>
+              <p><strong>Entreprise:</strong> ${paiement.bulletin.employe.entreprise.nom}</p>
+              <p><strong>Date de paiement:</strong> ${paiement.date.toLocaleDateString('fr-FR')}</p>
+              <p><strong>Mode de paiement:</strong> ${paiement.mode}</p>
+            </div>
+            <div class="amount">
+              <p><strong>Montant payé:</strong> ${paiement.montant.toLocaleString('fr-FR')} XOF</p>
+            </div>
+          </body>
+        </html>
+      `;
+
+      await page.setContent(html);
+      const pdfBuffer = await page.pdf({ format: 'A4' });
+
+      await browser.close();
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename=recu-paiement-${paiement.bulletin.employe.nomComplet.replace(/\s+/g, '-')}-${paiement.date.toISOString().split('T')[0]}.pdf`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error('PDF generation error:', error);
+      res.status(500).json({ error: 'Erreur lors de la génération du PDF' });
     }
   }
 }

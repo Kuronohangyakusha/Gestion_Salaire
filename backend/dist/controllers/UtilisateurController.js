@@ -31,7 +31,13 @@ export class UtilisateurController {
     }
     async create(req, res) {
         try {
-            const data = req.body;
+            const { email, motDePasse } = req.body;
+            const data = {
+                email,
+                motDePasse,
+                role: 'CAISSIER',
+                entrepriseId: req.user.entrepriseId,
+            };
             const utilisateur = await this.service.create(data);
             res.status(201).json(utilisateur);
         }
@@ -84,7 +90,7 @@ export class UtilisateurController {
     }
     async register(req, res) {
         try {
-            const userData = req.body;
+            const userData = { ...req.body, role: 'SUPER_ADMIN' };
             const result = await this.authService.register(userData);
             res.status(201).json(result);
         }

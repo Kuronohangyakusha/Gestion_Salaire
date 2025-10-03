@@ -33,14 +33,39 @@ const Register = () => {
     e.preventDefault();
     setError('');
 
+    // Validation
+    if (!formData.email) {
+      setError('L\'adresse email est requise');
+      return;
+    }
+    if (!formData.email.includes('@')) {
+      setError('L\'adresse email n\'est pas valide');
+      return;
+    }
+    if (!formData.motDePasse) {
+      setError('Le mot de passe est requis');
+      return;
+    }
+    if (formData.motDePasse.length < 6) {
+      setError('Le mot de passe doit contenir au moins 6 caractères');
+      return;
+    }
     if (formData.motDePasse !== formData.confirmPassword) {
       setError('Les mots de passe ne correspondent pas');
+      return;
+    }
+    if (!formData.role) {
+      setError('Le rôle est requis');
+      return;
+    }
+    if (formData.role !== 'SUPER_ADMIN' && !formData.entrepriseId) {
+      setError('L\'entreprise est requise pour ce rôle');
       return;
     }
 
     const { confirmPassword, ...userData } = formData;
     if (userData.role !== 'SUPER_ADMIN') {
-      userData.entrepriseId = userData.entrepriseId ? parseInt(userData.entrepriseId) : undefined;
+      userData.entrepriseId = parseInt(userData.entrepriseId);
     } else {
       delete userData.entrepriseId;
     }
@@ -69,9 +94,8 @@ const Register = () => {
               <input
                 id="email"
                 name="email"
-                type="email"
+                type="text"
                 autoComplete="email"
-                required
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
                 placeholder="Adresse email"
                 value={formData.email}
@@ -86,7 +110,6 @@ const Register = () => {
                 id="motDePasse"
                 name="motDePasse"
                 type="password"
-                required
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
                 placeholder="Mot de passe"
                 value={formData.motDePasse}
@@ -101,7 +124,6 @@ const Register = () => {
                 id="confirmPassword"
                 name="confirmPassword"
                 type="password"
-                required
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
                 placeholder="Confirmer le mot de passe"
                 value={formData.confirmPassword}
@@ -115,7 +137,6 @@ const Register = () => {
               <select
                 id="role"
                 name="role"
-                required
                 className={`appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm ${formData.role === 'SUPER_ADMIN' ? 'rounded-b-md' : ''}`}
                 value={formData.role}
                 onChange={handleChange}
@@ -133,7 +154,6 @@ const Register = () => {
                 <select
                   id="entrepriseId"
                   name="entrepriseId"
-                  required
                   className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
                   value={formData.entrepriseId}
                   onChange={handleChange}

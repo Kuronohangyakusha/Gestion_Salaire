@@ -58,6 +58,51 @@ const CyclePaieList = ({ entrepriseId }) => {
     }
   };
 
+  const handleGenerateBulletins = async (cycleId) => {
+    if (!window.confirm('Êtes-vous sûr de vouloir générer les bulletins de paie ? Cela créera un bulletin pour chaque employé actif.')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(`${API_URL}/api/cycles-paie/${cycleId}/generate-bulletins`, {}, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      fetchCycles();
+    } catch (error) {
+      console.error('Error generating bulletins:', error);
+      setError(error.response?.data?.error || 'Erreur lors de la génération des bulletins');
+    }
+  };
+
+  const handleEditBulletin = (bulletin) => {
+    // TODO: Implement bulletin editing modal/form
+    alert(`Modification du bulletin de ${bulletin.employe.nomComplet} - Fonctionnalité à implémenter`);
+  };
+
+  const handleDeleteBulletin = async (bulletinId) => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce bulletin ?')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API_URL}/api/bulletins/${bulletinId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      fetchCycles();
+    } catch (error) {
+      console.error('Error deleting bulletin:', error);
+      setError(error.response?.data?.error || 'Erreur lors de la suppression du bulletin');
+    }
+  };
+
   const handleCloseCycle = async (cycleId) => {
     if (!window.confirm('Êtes-vous sûr de vouloir clôturer ce cycle ? Tous les bulletins doivent être payés.')) {
       return;
@@ -75,6 +120,29 @@ const CyclePaieList = ({ entrepriseId }) => {
     } catch (error) {
       console.error('Error closing cycle:', error);
       setError(error.response?.data?.error || 'Erreur lors de la clôture du cycle');
+    }
+  };
+
+  const handleDownloadPDF = async (bulletinId) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/api/bulletins/${bulletinId}/pdf`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        responseType: 'blob'
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `bulletin-${bulletinId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      setError('Erreur lors du téléchargement du PDF');
     }
   };
 
@@ -124,7 +192,7 @@ const CyclePaieList = ({ entrepriseId }) => {
     <div className="bg-white rounded-lg shadow p-6">
       <div className="flex justify-between items-center mb-6">
         <h3 className="text-2xl font-bold text-gray-900">Cycles de paie</h3>
-        {user && user.role === 'ADMIN' && (
+        {user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
           <button
             onClick={() => setShowForm(true)}
             className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
@@ -137,7 +205,7 @@ const CyclePaieList = ({ entrepriseId }) => {
       {cycles.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-gray-500">Aucun cycle de paie trouvé</p>
-          {user && user.role === 'ADMIN' && (
+          {user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
             <button
               onClick={() => setShowForm(true)}
               className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
@@ -163,13 +231,23 @@ const CyclePaieList = ({ entrepriseId }) => {
                   <span className={`inline-block px-2 py-1 text-xs rounded-full ${getStatusLabel(cycle.statut).color}`}>
                     {getStatusLabel(cycle.statut).text}
                   </span>
-                  {user && user.role === 'ADMIN' && cycle.statut !== 'CLOTURE' && (
-                    <button
-                      onClick={() => handleCloseCycle(cycle.id)}
-                      className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm"
-                    >
-                      Clôturer
-                    </button>
+                  {user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && cycle.statut === 'BROUILLON' && (
+                    <>
+                      {(cycle.bulletins?.length || 0) === 0 && (
+                        <button
+                          onClick={() => handleGenerateBulletins(cycle.id)}
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm"
+                        >
+                          Générer bulletins
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleCloseCycle(cycle.id)}
+                        className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm"
+                      >
+                        Clôturer
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -183,6 +261,11 @@ const CyclePaieList = ({ entrepriseId }) => {
                         <p className="font-medium">{bulletin.employe.nomComplet}</p>
                         <p className="text-gray-600">
                           {bulletin.netAPayer.toLocaleString('fr-FR')} XOF
+                          {bulletin.employe.typeContrat === 'JOURNALIER' && bulletin.joursTravailles && (
+                            <span className="ml-2 text-blue-600 text-xs">
+                              ({bulletin.joursTravailles} jours)
+                            </span>
+                          )}
                           <span className={`ml-2 px-1 py-0.5 rounded text-xs ${
                             bulletin.statut === 'PAYE' ? 'bg-green-100 text-green-800' :
                             bulletin.statut === 'PARTIEL' ? 'bg-yellow-100 text-yellow-800' :
@@ -191,6 +274,30 @@ const CyclePaieList = ({ entrepriseId }) => {
                             {bulletin.statut}
                           </span>
                         </p>
+                        <div className="mt-2 flex space-x-2">
+                          <button
+                            onClick={() => handleDownloadPDF(bulletin.id)}
+                            className="text-blue-600 hover:text-blue-800 text-xs underline"
+                          >
+                            PDF
+                          </button>
+                          {cycle.statut === 'BROUILLON' && (
+                            <>
+                              <button
+                                onClick={() => handleEditBulletin(bulletin)}
+                                className="text-yellow-600 hover:text-yellow-800 text-xs underline"
+                              >
+                                Modifier
+                              </button>
+                              <button
+                                onClick={() => handleDeleteBulletin(bulletin.id)}
+                                className="text-red-600 hover:text-red-800 text-xs underline"
+                              >
+                                Supprimer
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

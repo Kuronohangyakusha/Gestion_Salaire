@@ -88,6 +88,29 @@ const PaymentList = ({ entrepriseId }) => {
     return labels[mode] || mode;
   };
 
+  const handleDownloadPDF = async (paymentId) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/api/paiements/${paymentId}/pdf`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        responseType: 'blob'
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `recu-paiement-${paymentId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      alert('Erreur lors du téléchargement du PDF');
+    }
+  };
+
   if (loading) {
     return (
       <div className="bg-white rounded-lg shadow p-6">
@@ -147,9 +170,18 @@ const PaymentList = ({ entrepriseId }) => {
                   </div>
                 </div>
               </div>
-              <div className="text-right">
-                <p className="font-semibold text-gray-900">{formatCurrency(payment.montant)}</p>
-                <p className="text-sm text-gray-500">{formatDate(payment.date)}</p>
+              <div className="text-right flex items-center space-x-2">
+                <div>
+                  <p className="font-semibold text-gray-900">{formatCurrency(payment.montant)}</p>
+                  <p className="text-sm text-gray-500">{formatDate(payment.date)}</p>
+                </div>
+                <button
+                  onClick={() => handleDownloadPDF(payment.id)}
+                  className="text-blue-600 hover:text-blue-800 text-sm underline"
+                  title="Télécharger le reçu PDF"
+                >
+                  PDF
+                </button>
               </div>
             </div>
           ))}

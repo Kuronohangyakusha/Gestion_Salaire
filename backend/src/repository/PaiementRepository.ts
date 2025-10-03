@@ -10,7 +10,20 @@ export class PaiementRepository implements IRepository<Paiement> {
   }
 
   async findById(id: number): Promise<Paiement | null> {
-    return prisma.paiement.findUnique({ where: { id } });
+    return prisma.paiement.findUnique({
+      where: { id },
+      include: {
+        bulletin: {
+          include: {
+            employe: {
+              include: {
+                entreprise: true
+              }
+            }
+          }
+        }
+      }
+    });
   }
 
   async create(data: Omit<Paiement, 'id'>): Promise<Paiement> {

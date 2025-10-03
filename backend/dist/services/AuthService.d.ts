@@ -11,11 +11,11 @@ export declare class AuthService {
         refreshToken: string;
         user: {
             id: number;
-            entrepriseId: number | null;
-            createdAt: Date;
             email: string;
             motDePasse: string;
             role: import("@prisma/client").$Enums.Role;
+            createdAt: Date;
+            entrepriseId: number | null;
         };
     }>;
     register(userData: Omit<Utilisateur, 'id'>): Promise<{
@@ -23,11 +23,11 @@ export declare class AuthService {
         refreshToken: string;
         user: {
             id: number;
-            entrepriseId: number | null;
-            createdAt: Date;
             email: string;
             motDePasse: string;
             role: import("@prisma/client").$Enums.Role;
+            createdAt: Date;
+            entrepriseId: number | null;
         };
     }>;
     refreshToken(token: string): Promise<{

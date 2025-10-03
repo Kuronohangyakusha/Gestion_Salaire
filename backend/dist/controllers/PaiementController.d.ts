@@ -8,5 +8,6 @@ export declare class PaiementController {
     delete(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     getByBulletin(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     getByEntreprise(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
+    generatePDF(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
 }
 //# sourceMappingURL=PaiementController.d.ts.map

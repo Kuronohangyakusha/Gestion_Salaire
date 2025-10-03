@@ -19,7 +19,11 @@ export class BulletinRepository implements IRepository<Bulletin> {
     return prisma.bulletin.findUnique({
       where: { id },
       include: {
-        employe: true,
+        employe: {
+          include: {
+            entreprise: true
+          }
+        },
         cycle: true,
         paiements: true
       }

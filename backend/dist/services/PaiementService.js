@@ -12,8 +12,13 @@ export class PaiementService {
         return this.repository.findById(id);
     }
     async create(data) {
+        // Ensure date is a Date object
+        const paymentData = {
+            ...data,
+            date: new Date(data.date)
+        };
         // Create the payment
-        const paiement = await this.repository.create(data);
+        const paiement = await this.repository.create(paymentData);
         // Update bulletin status based on total payments
         await this.updateBulletinStatus(data.bulletinId);
         return paiement;
