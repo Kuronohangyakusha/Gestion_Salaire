@@ -31,18 +31,23 @@ export class UtilisateurController {
     }
     async create(req, res) {
         try {
-            const { email, motDePasse } = req.body;
+            const { email, password, prenom, nom, role, entrepriseId } = req.body;
+            // Hash the password before saving
+            const hashedPassword = await this.authService.hashPassword(password);
             const data = {
                 email,
-                motDePasse,
-                role: 'CAISSIER',
-                entrepriseId: req.user.entrepriseId,
+                motDePasse: hashedPassword,
+                prenom,
+                nom,
+                role: role,
+                entrepriseId,
             };
             const utilisateur = await this.service.create(data);
             res.status(201).json(utilisateur);
         }
         catch (error) {
-            res.status(500).json({ error: 'Internal server error' });
+            console.error('Create user error:', error);
+            res.status(500).json({ error: error.message || 'Internal server error' });
         }
     }
     async update(req, res) {
@@ -53,11 +58,17 @@ export class UtilisateurController {
             }
             const id = parseInt(idStr);
             const data = req.body;
+            // Hash password if provided
+            if (data.password) {
+                data.motDePasse = await this.authService.hashPassword(data.password);
+                delete data.password;
+            }
             const utilisateur = await this.service.update(id, data);
             res.json(utilisateur);
         }
         catch (error) {
-            res.status(500).json({ error: 'Internal server error' });
+            console.error('Update user error:', error);
+            res.status(500).json({ error: error.message || 'Internal server error' });
         }
     }
     async delete(req, res) {

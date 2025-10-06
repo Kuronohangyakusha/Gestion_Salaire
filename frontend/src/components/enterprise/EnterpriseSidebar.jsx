@@ -24,6 +24,7 @@ const EnterpriseSidebar = ({ isOpen, setIsOpen, entreprise, user, currentView, s
     const allItems = [
       { name: 'Tableau de bord', view: 'dashboard', icon: '📊', roles: ['ADMIN', 'CAISSIER', 'SUPER_ADMIN'] },
       { name: 'Employés', view: 'employees', icon: '👥', roles: ['ADMIN', 'SUPER_ADMIN'] },
+      { name: 'Utilisateurs', view: 'users', icon: '👤', roles: ['ADMIN', 'SUPER_ADMIN'] },
       { name: 'Bulletins de paie', view: 'payroll', icon: '💰', roles: ['ADMIN', 'SUPER_ADMIN'] },
       { name: 'Paiements', view: 'payments', icon: '💳', roles: ['ADMIN', 'CAISSIER', 'SUPER_ADMIN'] },
       { name: 'Pointage QR', view: 'attendance', icon: '📱', roles: ['ADMIN', 'SUPER_ADMIN', 'VIGILE'] },

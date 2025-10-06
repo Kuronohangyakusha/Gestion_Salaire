@@ -1,4 +1,3 @@
- 
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,59 +10,61 @@ datasource db {
 model Entreprise {
   id           Int           @id @default(autoincrement())
   nom          String
-  logo         String? 
+  logo         String?
   adresse      String?
   devise       String        @default("XOF")
-  typePeriode  String  
-  utilisateurs Utilisateur[]
-  employes     Employe[]
+  typePeriode  String
   cyclesPaie   CyclePaie[]
+  employes     Employe[]
   pointages    Pointage[]
+  utilisateurs Utilisateur[]
 }
 
 model Utilisateur {
-  id           Int         @id @default(autoincrement())
-  email        String      @unique
-  motDePasse   String
-  role         Role
-  entrepriseId Int?
-  entreprise   Entreprise? @relation(fields: [entrepriseId], references: [id])
-  createdAt    DateTime    @default(now())
-
-   
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  motDePasse    String
+  prenom        String?
+  nom           String?
+  role          Role
+  entrepriseId  Int?
+  createdAt     DateTime       @default(now())
   refreshTokens RefreshToken[]
+  entreprise    Entreprise?    @relation(fields: [entrepriseId], references: [id])
+
+  @@index([entrepriseId], map: "Utilisateur_entrepriseId_fkey")
 }
 
 model Employe {
-  id          Int         @id @default(autoincrement())
-  nomComplet  String
-  poste       String
-  typeContrat TypeContrat
-  montantBase Float  
-  coordonnees String?  
-  actif       Boolean     @default(true)
-
+  id           Int         @id @default(autoincrement())
+  nomComplet   String
+  poste        String
+  typeContrat  TypeContrat
+  montantBase  Float
+  coordonnees  String?
+  actif        Boolean     @default(true)
   entrepriseId Int
-  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  statut       Boolean
+  bulletins    Bulletin[]
+  entreprise   Entreprise  @relation(fields: [entrepriseId], references: [id])
+  pointages    Pointage[]
 
-  bulletins Bulletin[]
-  pointages Pointage[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  statut     Boolean
+  @@index([entrepriseId], map: "Employe_entrepriseId_fkey")
 }
 
 model CyclePaie {
-  id        Int         @id @default(autoincrement())
-  annee     Int
-  mois      Int // 1 = Janvier, 12 = Décembre
-  typeCycle String // mensuel, hebdo, journalier
-  statut    StatutCycle @default(BROUILLON)
-
+  id           Int         @id @default(autoincrement())
+  annee        Int
+  mois         Int
+  typeCycle    String
+  statut       StatutCycle @default(BROUILLON)
   entrepriseId Int
-  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+  bulletins    Bulletin[]
+  entreprise   Entreprise  @relation(fields: [entrepriseId], references: [id])
 
-  bulletins Bulletin[]
+  @@index([entrepriseId], map: "CyclePaie_entrepriseId_fkey")
 }
 
 model Bulletin {
@@ -73,13 +74,16 @@ model Bulletin {
   netAPayer       Float
   statut          StatutBulletin @default(EN_ATTENTE)
   employeId       Int
-  employe         Employe        @relation(fields: [employeId], references: [id])
   cycleId         Int
-  cycle           CyclePaie      @relation(fields: [cycleId], references: [id])
-  paiements       Paiement[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   joursTravailles Int?
+  cycle           CyclePaie      @relation(fields: [cycleId], references: [id])
+  employe         Employe        @relation(fields: [employeId], references: [id])
+  paiements       Paiement[]
+
+  @@index([cycleId], map: "Bulletin_cycleId_fkey")
+  @@index([employeId], map: "Bulletin_employeId_fkey")
 }
 
 model Paiement {
@@ -88,33 +92,40 @@ model Paiement {
   mode       ModePaiement
   date       DateTime     @default(now())
   bulletinId Int
-  bulletin   Bulletin     @relation(fields: [bulletinId], references: [id])
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
+  bulletin   Bulletin     @relation(fields: [bulletinId], references: [id])
+
+  @@index([bulletinId], map: "Paiement_bulletinId_fkey")
 }
 
 model RefreshToken {
   id        Int         @id @default(autoincrement())
   token     String      @unique
   userId    Int
-  user      Utilisateur @relation(fields: [userId], references: [id])
   createdAt DateTime    @default(now())
   expiresAt DateTime
+  user      Utilisateur @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "RefreshToken_userId_fkey")
 }
 
 model Pointage {
-  id           Int           @id @default(autoincrement())
+  id           Int            @id @default(autoincrement())
   employeId    Int
-  employe      Employe       @relation(fields: [employeId], references: [id])
   entrepriseId Int
-  entreprise   Entreprise    @relation(fields: [entrepriseId], references: [id])
-  date         DateTime      @default(now())
+  date         DateTime       @default(now())
   heureArrivee DateTime?
   heureDepart  DateTime?
   statut       StatutPointage @default(PRESENT)
   qrCode       String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  employe      Employe        @relation(fields: [employeId], references: [id])
+  entreprise   Entreprise     @relation(fields: [entrepriseId], references: [id])
+
+  @@index([employeId], map: "Pointage_employeId_fkey")
+  @@index([entrepriseId], map: "Pointage_entrepriseId_fkey")
 }
 
 enum Role {
@@ -141,8 +152,6 @@ enum StatutBulletin {
   PARTIEL
   PAYE
 }
-
-
 
 enum ModePaiement {
   ESPECES

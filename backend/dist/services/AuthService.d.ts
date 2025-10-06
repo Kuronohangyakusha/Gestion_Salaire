@@ -11,8 +11,10 @@ export declare class AuthService {
         refreshToken: string;
         user: {
             id: number;
+            nom: string | null;
             email: string;
             motDePasse: string;
+            prenom: string | null;
             role: import("@prisma/client").$Enums.Role;
             createdAt: Date;
             entrepriseId: number | null;
@@ -23,8 +25,10 @@ export declare class AuthService {
         refreshToken: string;
         user: {
             id: number;
+            nom: string | null;
             email: string;
             motDePasse: string;
+            prenom: string | null;
             role: import("@prisma/client").$Enums.Role;
             createdAt: Date;
             entrepriseId: number | null;

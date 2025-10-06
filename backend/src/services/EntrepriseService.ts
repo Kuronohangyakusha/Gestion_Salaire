@@ -17,10 +17,10 @@ export class EntrepriseService {
   }
 
   async create(data: Omit<Entreprise, 'id'>, adminUser?: { email: string; motDePasse: string }): Promise<Entreprise> {
-    // Normalize typePeriode to uppercase
+
     const normalizedData = {
       ...data,
-      typePeriode: data.typePeriode ? data.typePeriode.toUpperCase() : data.typePeriode
+      typePeriode: data.typePeriode.toUpperCase()
     };
 
     const entreprise = await this.repository.create(normalizedData);
@@ -42,7 +42,7 @@ export class EntrepriseService {
     // Normalize typePeriode to uppercase if provided
     const normalizedData = {
       ...data,
-      typePeriode: data.typePeriode ? data.typePeriode.toUpperCase() : data.typePeriode
+      typePeriode: data.typePeriode ? data.typePeriode.toUpperCase() : undefined
     };
 
     return this.repository.update(id, normalizedData);

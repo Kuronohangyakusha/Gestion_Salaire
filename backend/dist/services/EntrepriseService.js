@@ -11,7 +11,11 @@ export class EntrepriseService {
         return this.repository.findById(id);
     }
     async create(data, adminUser) {
-        const entreprise = await this.repository.create(data);
+        const normalizedData = {
+            ...data,
+            typePeriode: data.typePeriode.toUpperCase()
+        };
+        const entreprise = await this.repository.create(normalizedData);
         if (adminUser) {
             const hashedPassword = await bcrypt.hash(adminUser.motDePasse, 10);
             await prisma.utilisateur.create({
@@ -26,7 +30,12 @@ export class EntrepriseService {
         return entreprise;
     }
     async update(id, data) {
-        return this.repository.update(id, data);
+        // Normalize typePeriode to uppercase if provided
+        const normalizedData = {
+            ...data,
+            typePeriode: data.typePeriode ? data.typePeriode.toUpperCase() : undefined
+        };
+        return this.repository.update(id, normalizedData);
     }
     async delete(id) {
         return this.repository.delete(id);

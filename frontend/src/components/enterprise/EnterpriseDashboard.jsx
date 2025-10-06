@@ -15,6 +15,7 @@ import PaymentForm from './PaymentForm';
 import AttendanceQRScanner from './AttendanceQRScanner';
 import AttendanceList from './AttendanceList';
 import EmployeeQRCodeList from './EmployeeQRCodeList';
+import UserList from './UserList';
 
 const EnterpriseDashboard = () => {
   const { id } = useParams();
@@ -163,6 +164,8 @@ const EnterpriseDashboard = () => {
             <PaymentList entrepriseId={parseInt(id)} />
           </div>
         );
+      case 'users':
+        return <UserList entrepriseId={parseInt(id)} />;
       case 'attendance':
         return (
           <div className="space-y-6">
