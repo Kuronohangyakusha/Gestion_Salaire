@@ -206,58 +206,52 @@ const UserList = ({ entrepriseId }) => {
         <>
           <div className="bg-white shadow overflow-hidden sm:rounded-md">
             <ul className="divide-y divide-gray-200">
-              {users.map((user) => {
-                console.log('User object:', user);
-                console.log('Prenom:', user.prenom, 'Nom:', user.nom);
-                console.log('Prenom type:', typeof user.prenom, 'Nom type:', typeof user.nom);
-                console.log('Prenom is null?', user.prenom === null, 'Nom is null?', user.nom === null);
-                return (
+              {users.map((user) => (
                 <li key={user.id} className="px-6 py-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 h-10 w-10">
-                        <div className="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center">
-                          <span className="text-white font-medium text-sm">
-                            {(user.prenom && user.prenom.charAt(0).toUpperCase()) || '?'}{(user.nom && user.nom.charAt(0).toUpperCase()) || '?'}
-                          </span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0 h-10 w-10">
+                          <div className="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center">
+                            <span className="text-white font-medium text-sm">
+                              {(user.prenom && user.prenom.charAt(0).toUpperCase()) || '?'}{(user.nom && user.nom.charAt(0).toUpperCase()) || '?'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="ml-4">
+                          <div className="text-sm font-medium text-gray-900">
+                            {user.prenom} {user.nom}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            {user.email}
+                          </div>
                         </div>
                       </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900">
-                          {user.prenom} {user.nom}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {user.email}
-                        </div>
+                    </div>
+                    <div className="flex items-center space-x-4">
+                      <div className="text-right">
+                        <span className={`inline-block px-2 py-1 text-xs rounded-full ${getRoleColor(user.role)}`}>
+                          {getRoleLabel(user.role)}
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() => handleEdit(user)}
+                          className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded text-sm"
+                        >
+                          Modifier
+                        </button>
+                        <button
+                          onClick={() => handleDelete(user.id)}
+                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm"
+                        >
+                          Supprimer
+                        </button>
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-4">
-                    <div className="text-right">
-                      <span className={`inline-block px-2 py-1 text-xs rounded-full ${getRoleColor(user.role)}`}>
-                        {getRoleLabel(user.role)}
-                      </span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => handleEdit(user)}
-                        className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded text-sm"
-                      >
-                        Modifier
-                      </button>
-                      <button
-                        onClick={() => handleDelete(user.id)}
-                        className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm"
-                      >
-                        Supprimer
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </li>
-               )
-             })}
+                </li>
+              ))}
           </ul>
         </div>
 

@@ -39,13 +39,13 @@ export class UtilisateurRepository implements IRepository<Utilisateur> {
     const where: any = { entrepriseId };
 
     if (filters.email) {
-      where.email = { contains: filters.email, mode: 'insensitive' };
+      where.email = { contains: filters.email };
     }
     if (filters.prenom) {
-      where.prenom = { contains: filters.prenom, mode: 'insensitive' };
+      where.prenom = { contains: filters.prenom };
     }
     if (filters.nom) {
-      where.nom = { contains: filters.nom, mode: 'insensitive' };
+      where.nom = { contains: filters.nom };
     }
     if (filters.role) {
       where.role = filters.role;

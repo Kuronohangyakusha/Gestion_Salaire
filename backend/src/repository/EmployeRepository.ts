@@ -24,10 +24,10 @@ export class EmployeRepository implements IRepository<Employe> {
     const where: any = { entrepriseId };
 
     if (filters.nomComplet) {
-      where.nomComplet = { contains: filters.nomComplet, mode: 'insensitive' };
+      where.nomComplet = { contains: filters.nomComplet };
     }
     if (filters.poste) {
-      where.poste = { contains: filters.poste, mode: 'insensitive' };
+      where.poste = { contains: filters.poste };
     }
     if (filters.typeContrat) {
       where.typeContrat = filters.typeContrat;
@@ -65,10 +65,10 @@ export class EmployeRepository implements IRepository<Employe> {
     const where: any = { entrepriseId };
 
     if (filters.nomComplet) {
-      where.nomComplet = { contains: filters.nomComplet, mode: 'insensitive' };
+      where.nomComplet = { contains: filters.nomComplet };
     }
     if (filters.poste) {
-      where.poste = { contains: filters.poste, mode: 'insensitive' };
+      where.poste = { contains: filters.poste };
     }
     if (filters.typeContrat) {
       where.typeContrat = filters.typeContrat;
@@ -80,9 +80,6 @@ export class EmployeRepository implements IRepository<Employe> {
     const [employes, total] = await Promise.all([
       prisma.employe.findMany({
         where,
-        include: {
-          entreprise: true
-        },
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' }

@@ -28,6 +28,7 @@ const EnterpriseSidebar = ({ isOpen, setIsOpen, entreprise, user, currentView, s
       { name: 'Bulletins de paie', view: 'payroll', icon: '💰', roles: ['ADMIN', 'SUPER_ADMIN'] },
       { name: 'Paiements', view: 'payments', icon: '💳', roles: ['ADMIN', 'CAISSIER', 'SUPER_ADMIN'] },
       { name: 'Pointage QR', view: 'attendance', icon: '📱', roles: ['ADMIN', 'SUPER_ADMIN', 'VIGILE'] },
+      { name: 'Paramètres', view: 'settings', icon: '⚙️', roles: ['ADMIN'] },
     ];
 
     return allItems.filter(item => item.roles.includes(user?.role) || user?.role === 'SUPER_ADMIN');

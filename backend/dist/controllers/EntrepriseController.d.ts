@@ -5,7 +5,7 @@ export declare class EntrepriseController {
     getById(req: any, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     create(req: any, res: Response): Promise<void>;
     update(req: any, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
-    delete(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
+    delete(req: any, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     getEmployees(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     getUsers(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     getPayments(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;

@@ -52,7 +52,7 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
   }, [entreprise]);
 
   const handleChange = (e) => {
-    const { name, value, type, files } = e.target;
+    const { name, value, type, files, checked } = e.target;
     if (name.startsWith('adminUser.')) {
       const field = name.split('.')[1];
       setFormData({
@@ -66,6 +66,11 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
       setFormData({
         ...formData,
         [name]: files[0],
+      });
+    } else if (type === 'checkbox') {
+      setFormData({
+        ...formData,
+        [name]: checked,
       });
     } else {
       setFormData({

@@ -52,14 +52,6 @@ const EnterpriseDashboard = () => {
     const fetchEntreprise = async () => {
       const entrepriseId = parseInt(id);
 
-      // Check access
-      if (user?.role !== 'SUPER_ADMIN' && (user?.role === 'ADMIN' || user?.role === 'CAISSIER' || user?.role === 'VIGILE') && user.entrepriseId !== entrepriseId) {
-        setError('Accès non autorisé à cette entreprise');
-        setLoading(false);
-        return;
-      }
-
-       
       let foundEntreprise = entreprises.find(ent => ent.id === entrepriseId);
 
       if (!foundEntreprise) {
@@ -74,6 +66,19 @@ const EnterpriseDashboard = () => {
           setLoading(false);
           return;
         }
+      }
+
+      // Check access
+      if (user?.role === 'SUPER_ADMIN') {
+        if (!foundEntreprise.allowSuperAdminAccess) {
+          setError('Accès non autorisé à cette entreprise');
+          setLoading(false);
+          return;
+        }
+      } else if ((user?.role === 'ADMIN' || user?.role === 'CAISSIER' || user?.role === 'VIGILE') && user.entrepriseId !== entrepriseId) {
+        setError('Accès non autorisé à cette entreprise');
+        setLoading(false);
+        return;
       }
 
       // Apply enterprise colors to CSS variables
@@ -185,6 +190,43 @@ const EnterpriseDashboard = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <AttendanceQRScanner entrepriseId={parseInt(id)} onAttendanceRecorded={() => setAttendanceRefreshTrigger(prev => prev + 1)} />
               <AttendanceList entrepriseId={parseInt(id)} refreshTrigger={attendanceRefreshTrigger} />
+            </div>
+          </div>
+        );
+      case 'settings':
+        return (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-gray-900">Paramètres de l'entreprise</h2>
+            <div className="bg-white p-6 rounded-lg shadow">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Contrôle d'accès Super Admin</h3>
+              <div className="space-y-4">
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="allowSuperAdminAccess"
+                    checked={entreprise.allowSuperAdminAccess}
+                    onChange={async (e) => {
+                      try {
+                        const response = await axios.put(`${API_URL}/api/entreprises/${entreprise.id}`, {
+                          allowSuperAdminAccess: e.target.checked
+                        }, {
+                          headers: { Authorization: `Bearer ${token}` }
+                        });
+                        setEntreprise(response.data);
+                      } catch (err) {
+                        console.error('Error updating settings:', err);
+                      }
+                    }}
+                    className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="allowSuperAdminAccess" className="ml-2 text-sm font-medium text-gray-700">
+                    Autoriser l'accès du Super Admin à cette entreprise
+                  </label>
+                </div>
+                <p className="text-sm text-gray-500">
+                  Si cette option est désactivée, le Super Admin ne pourra pas accéder aux données de cette entreprise.
+                </p>
+              </div>
             </div>
           </div>
         );

@@ -17,13 +17,18 @@ export class EntrepriseController {
                 return res.status(400).json({ error: 'ID is required' });
             }
             const id = parseInt(idStr);
-            // Vérifier que l'utilisateur peut accéder à cette entreprise
-            if (req.user.role !== 'SUPER_ADMIN' && req.user.entrepriseId !== id) {
-                return res.status(403).json({ error: 'Accès non autorisé à cette entreprise' });
-            }
             const entreprise = await this.service.getById(id);
             if (!entreprise) {
                 return res.status(404).json({ error: 'Entreprise not found' });
+            }
+            // Vérifier que l'utilisateur peut accéder à cette entreprise
+            if (req.user.role === 'SUPER_ADMIN') {
+                if (!entreprise.allowSuperAdminAccess) {
+                    return res.status(403).json({ error: 'Accès non autorisé à cette entreprise' });
+                }
+            }
+            else if (req.user.entrepriseId !== id) {
+                return res.status(403).json({ error: 'Accès non autorisé à cette entreprise' });
             }
             res.json(entreprise);
         }
@@ -51,6 +56,16 @@ export class EntrepriseController {
                 return res.status(400).json({ error: 'ID is required' });
             }
             const id = parseInt(idStr);
+            // Vérifier l'accès pour superadmin
+            if (req.user.role === 'SUPER_ADMIN') {
+                const currentEntreprise = await this.service.getById(id);
+                if (!currentEntreprise || !currentEntreprise.allowSuperAdminAccess) {
+                    return res.status(403).json({ error: 'Accès non autorisé à cette entreprise' });
+                }
+            }
+            else if (req.user.entrepriseId !== id) {
+                return res.status(403).json({ error: 'Accès non autorisé à cette entreprise' });
+            }
             const data = req.body;
             if (req.file) {
                 data.logo = req.file.filename;
@@ -69,6 +84,14 @@ export class EntrepriseController {
                 return res.status(400).json({ error: 'ID is required' });
             }
             const id = parseInt(idStr);
+            // Vérifier l'accès pour superadmin
+            const entreprise = await this.service.getById(id);
+            if (!entreprise) {
+                return res.status(404).json({ error: 'Entreprise not found' });
+            }
+            if (req.user.role === 'SUPER_ADMIN' && !entreprise.allowSuperAdminAccess) {
+                return res.status(403).json({ error: 'Accès non autorisé à cette entreprise' });
+            }
             await this.service.delete(id);
             res.status(204).send();
         }
