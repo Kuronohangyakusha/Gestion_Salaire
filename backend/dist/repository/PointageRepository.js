@@ -60,6 +60,25 @@ export class PointageRepository {
             orderBy: { date: 'desc' }
         });
     }
+    async findByEntreprisePaginated(entrepriseId, page = 1, limit = 5) {
+        const skip = (page - 1) * limit;
+        const [pointages, total] = await Promise.all([
+            prisma.pointage.findMany({
+                where: { entrepriseId },
+                include: {
+                    employe: true,
+                    entreprise: true
+                },
+                orderBy: { date: 'desc' },
+                skip,
+                take: limit
+            }),
+            prisma.pointage.count({
+                where: { entrepriseId }
+            })
+        ]);
+        return { pointages, total };
+    }
     async findByDateRange(entrepriseId, startDate, endDate) {
         return prisma.pointage.findMany({
             where: {

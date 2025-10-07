@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `Entreprise` ADD COLUMN `couleurPrimaire` VARCHAR(191) NOT NULL DEFAULT '#4F46E5',
+    ADD COLUMN `couleurSecondaire` VARCHAR(191) NOT NULL DEFAULT '#7C3AED';

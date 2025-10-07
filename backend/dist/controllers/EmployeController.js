@@ -4,8 +4,9 @@ export class EmployeController {
     service = new EmployeService();
     async getAll(req, res) {
         try {
-            const { entrepriseId, nomComplet, poste, typeContrat, actif } = req.query;
-            let employes;
+            const { entrepriseId, nomComplet, poste, typeContrat, actif, page, limit } = req.query;
+            const pageNum = parseInt(page) || 1;
+            const limitNum = parseInt(limit) || 10;
             if (entrepriseId) {
                 const filters = {};
                 if (nomComplet)
@@ -16,17 +17,20 @@ export class EmployeController {
                     filters.typeContrat = typeContrat;
                 if (actif !== undefined)
                     filters.actif = actif === 'true';
-                if (Object.keys(filters).length > 0) {
-                    employes = await this.service.getFiltered(parseInt(entrepriseId), filters);
-                }
-                else {
-                    employes = await this.service.getAllByEntreprise(parseInt(entrepriseId));
-                }
+                const result = await this.service.getByEntreprisePaginated(parseInt(entrepriseId), pageNum, limitNum, filters);
+                res.json(result);
             }
             else {
-                employes = await this.service.getAll();
+                // For admin users, return all employes with pagination
+                const employes = await this.service.getAll();
+                const startIndex = (pageNum - 1) * limitNum;
+                const endIndex = startIndex + limitNum;
+                const paginatedEmployes = employes.slice(startIndex, endIndex);
+                res.json({
+                    employes: paginatedEmployes,
+                    total: employes.length
+                });
             }
-            res.json(employes);
         }
         catch (error) {
             res.status(500).json({ error: 'Internal server error' });

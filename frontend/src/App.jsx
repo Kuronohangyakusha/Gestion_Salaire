@@ -1,6 +1,9 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import { useUtilisateur } from './contextes/UtilisateurContext';
+import { SocketProvider } from './contextes/SocketContext';
 import Login from './components/authentification/Login';
 import Home from './components/home/Home';
 import EnterpriseDashboard from './components/enterprise/EnterpriseDashboard';
@@ -66,7 +69,20 @@ function AppContent() {
 function App() {
   return (
     <Router>
-      <AppContent />
+      <SocketProvider>
+        <AppContent />
+        <ToastContainer
+          position="top-right"
+          autoClose={5000}
+          hideProgressBar={false}
+          newestOnTop={false}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+        />
+      </SocketProvider>
     </Router>
   );
 }

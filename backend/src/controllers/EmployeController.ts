@@ -7,8 +7,9 @@ export class EmployeController {
 
   async getAll(req: Request, res: Response) {
     try {
-      const { entrepriseId, nomComplet, poste, typeContrat, actif } = req.query;
-      let employes;
+      const { entrepriseId, nomComplet, poste, typeContrat, actif, page, limit } = req.query;
+      const pageNum = parseInt(page as string) || 1;
+      const limitNum = parseInt(limit as string) || 10;
 
       if (entrepriseId) {
         const filters: any = {};
@@ -17,16 +18,20 @@ export class EmployeController {
         if (typeContrat) filters.typeContrat = typeContrat as string;
         if (actif !== undefined) filters.actif = actif === 'true';
 
-        if (Object.keys(filters).length > 0) {
-          employes = await this.service.getFiltered(parseInt(entrepriseId as string), filters);
-        } else {
-          employes = await this.service.getAllByEntreprise(parseInt(entrepriseId as string));
-        }
+        const result = await this.service.getByEntreprisePaginated(parseInt(entrepriseId as string), pageNum, limitNum, filters);
+        res.json(result);
       } else {
-        employes = await this.service.getAll();
-      }
+        // For admin users, return all employes with pagination
+        const employes = await this.service.getAll();
+        const startIndex = (pageNum - 1) * limitNum;
+        const endIndex = startIndex + limitNum;
+        const paginatedEmployes = employes.slice(startIndex, endIndex);
 
-      res.json(employes);
+        res.json({
+          employes: paginatedEmployes,
+          total: employes.length
+        });
+      }
     } catch (error) {
       res.status(500).json({ error: 'Internal server error' });
     }

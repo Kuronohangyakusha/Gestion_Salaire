@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useUtilisateur } from '../../contextes/UtilisateurContext';
 import { useEntreprise } from '../../contextes/EntrepriseContext';
+import SearchableSelect from '../../components/SearchableSelect';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -134,37 +135,36 @@ const Register = () => {
               <label htmlFor="role" className="sr-only">
                 Rôle
               </label>
-              <select
-                id="role"
-                name="role"
-                className={`appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm ${formData.role === 'SUPER_ADMIN' ? 'rounded-b-md' : ''}`}
-                value={formData.role}
-                onChange={handleChange}
-              >
-                <option value="CAISSIER">Caissier</option>
-                <option value="ADMIN">Administrateur</option>
-                <option value="SUPER_ADMIN">Super Administrateur</option>
-              </select>
+              <div className={`${formData.role === 'SUPER_ADMIN' ? 'rounded-b-md' : ''}`}>
+                <SearchableSelect
+                  options={[
+                    { value: 'CAISSIER', label: 'Caissier' },
+                    { value: 'ADMIN', label: 'Administrateur' },
+                    { value: 'SUPER_ADMIN', label: 'Super Administrateur' }
+                  ]}
+                  value={formData.role}
+                  onChange={(value) => setFormData(prev => ({ ...prev, role: value }))}
+                  placeholder="Sélectionner un rôle..."
+                />
+              </div>
             </div>
             {formData.role !== 'SUPER_ADMIN' && (
               <div>
                 <label htmlFor="entrepriseId" className="sr-only">
                   Entreprise
                 </label>
-                <select
-                  id="entrepriseId"
-                  name="entrepriseId"
-                  className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                <SearchableSelect
+                  options={[
+                    { value: '', label: 'Sélectionner une entreprise' },
+                    ...entreprises.map((entreprise) => ({
+                      value: entreprise.id,
+                      label: entreprise.nom
+                    }))
+                  ]}
                   value={formData.entrepriseId}
-                  onChange={handleChange}
-                >
-                  <option value="">Sélectionner une entreprise</option>
-                  {entreprises.map((entreprise) => (
-                    <option key={entreprise.id} value={entreprise.id}>
-                      {entreprise.nom}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setFormData(prev => ({ ...prev, entrepriseId: value }))}
+                  placeholder="Rechercher une entreprise..."
+                />
               </div>
             )}
           </div>

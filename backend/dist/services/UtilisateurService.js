@@ -16,5 +16,8 @@ export class UtilisateurService {
     async delete(id) {
         return this.repository.delete(id);
     }
+    async getByEntreprisePaginated(entrepriseId, page = 1, limit = 10, filters = {}) {
+        return this.repository.findByEntreprisePaginated(entrepriseId, page, limit, filters);
+    }
 }
 //# sourceMappingURL=UtilisateurService.js.map

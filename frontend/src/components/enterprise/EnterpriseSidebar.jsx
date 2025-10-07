@@ -51,7 +51,7 @@ const EnterpriseSidebar = ({ isOpen, setIsOpen, entreprise, user, currentView, s
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}
       >
-        <div className="flex items-center justify-center h-16 bg-indigo-600">
+        <div className="flex items-center justify-center h-16" style={{ backgroundColor: 'var(--enterprise-primary)' }}>
           <h1 className="text-white text-lg font-bold truncate px-2">{entreprise.nom}</h1>
         </div>
 
@@ -66,9 +66,10 @@ const EnterpriseSidebar = ({ isOpen, setIsOpen, entreprise, user, currentView, s
                 }}
                 className={`w-full flex items-center px-4 py-3 text-left rounded-md mb-1 ${
                   currentView === item.view
-                    ? 'bg-indigo-100 text-indigo-700'
+                    ? 'text-white'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
+                style={currentView === item.view ? { backgroundColor: 'var(--enterprise-primary)' } : {}}
               >
                 <span className="mr-3">{item.icon}</span>
                 {item.name}

@@ -1,4 +1,5 @@
 import { PointageService } from '../services/PointageService.js';
+import { io } from '../index.js';
 export class PointageController {
     service = new PointageService();
     async getAll(req, res) {
@@ -31,6 +32,11 @@ export class PointageController {
         try {
             const data = req.body;
             const pointage = await this.service.create(data);
+            // Emit WebSocket event to notify clients
+            io.to(`enterprise-${data.entrepriseId}`).emit('attendance-updated', {
+                type: 'created',
+                pointage: pointage
+            });
             res.status(201).json(pointage);
         }
         catch (error) {
@@ -88,8 +94,10 @@ export class PointageController {
                 return res.status(400).json({ error: 'Entreprise ID is required' });
             }
             const entrepriseId = parseInt(entrepriseIdStr);
-            const pointages = await this.service.getByEntreprise(entrepriseId);
-            res.json(pointages);
+            const page = parseInt(req.query.page) || 1;
+            const limit = parseInt(req.query.limit) || 5;
+            const result = await this.service.getByEntreprisePaginated(entrepriseId, page, limit);
+            res.json(result);
         }
         catch (error) {
             res.status(500).json({ error: 'Internal server error' });

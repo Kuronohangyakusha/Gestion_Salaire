@@ -8,6 +8,10 @@ export declare class PointageService {
     delete(id: number): Promise<void>;
     getByEmploye(employeId: number): Promise<Pointage[]>;
     getByEntreprise(entrepriseId: number): Promise<Pointage[]>;
+    getByEntreprisePaginated(entrepriseId: number, page?: number, limit?: number): Promise<{
+        pointages: Pointage[];
+        total: number;
+    }>;
     getByDateRange(entrepriseId: number, startDate: Date, endDate: Date): Promise<Pointage[]>;
     checkTodayAttendance(employeId: number): Promise<Pointage | null>;
     markAbsent(employeId: number, entrepriseId: number, date?: Date): Promise<Pointage>;

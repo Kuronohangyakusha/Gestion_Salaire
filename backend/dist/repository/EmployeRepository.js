@@ -37,5 +37,34 @@ export class EmployeRepository {
     async delete(id) {
         await prisma.employe.delete({ where: { id } });
     }
+    async findByEntreprisePaginated(entrepriseId, page = 1, limit = 10, filters = {}) {
+        const skip = (page - 1) * limit;
+        const where = { entrepriseId };
+        if (filters.nomComplet) {
+            where.nomComplet = { contains: filters.nomComplet, mode: 'insensitive' };
+        }
+        if (filters.poste) {
+            where.poste = { contains: filters.poste, mode: 'insensitive' };
+        }
+        if (filters.typeContrat) {
+            where.typeContrat = filters.typeContrat;
+        }
+        if (filters.actif !== undefined) {
+            where.actif = filters.actif;
+        }
+        const [employes, total] = await Promise.all([
+            prisma.employe.findMany({
+                where,
+                include: {
+                    entreprise: true
+                },
+                skip,
+                take: limit,
+                orderBy: { createdAt: 'desc' }
+            }),
+            prisma.employe.count({ where })
+        ]);
+        return { employes, total };
+    }
 }
 //# sourceMappingURL=EmployeRepository.js.map

@@ -9,6 +9,15 @@ export declare class EmployeService {
         typeContrat?: string;
         actif?: boolean;
     }): Promise<Employe[]>;
+    getByEntreprisePaginated(entrepriseId: number, page?: number, limit?: number, filters?: {
+        nomComplet?: string;
+        poste?: string;
+        typeContrat?: string;
+        actif?: boolean;
+    }): Promise<{
+        employes: Employe[];
+        total: number;
+    }>;
     getById(id: number): Promise<Employe | null>;
     create(data: Omit<Employe, 'id'>): Promise<Employe>;
     update(id: number, data: Partial<Employe>): Promise<Employe>;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { API_URL } from '../../data/ApiData';
+import { toast } from 'react-toastify';
+import api from '../../api/api';
 import { useUtilisateur } from '../../contextes/UtilisateurContext';
 
 const CyclePaieList = ({ entrepriseId }) => {
@@ -17,12 +17,7 @@ const CyclePaieList = ({ entrepriseId }) => {
   const fetchCycles = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/api/cycles-paie/entreprise/${entrepriseId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      const response = await api.get(`/api/cycles-paie/entreprise/${entrepriseId}`);
       setCycles(response.data);
     } catch (error) {
       console.error('Error fetching cycles:', error);
@@ -34,7 +29,6 @@ const CyclePaieList = ({ entrepriseId }) => {
 
   const handleCreateCycle = async () => {
     try {
-      const token = localStorage.getItem('token');
       const now = new Date();
       const cycleData = {
         entrepriseId: parseInt(entrepriseId),
@@ -44,92 +38,64 @@ const CyclePaieList = ({ entrepriseId }) => {
         statut: 'BROUILLON'
       };
 
-      await axios.post(`${API_URL}/api/cycles-paie`, cycleData, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      await api.post(`/api/cycles-paie`, cycleData);
 
       fetchCycles();
       setShowForm(false);
+      toast.success('Cycle de paie créé avec succès');
     } catch (error) {
       console.error('Error creating cycle:', error);
-      setError(error.response?.data?.error || 'Erreur lors de la création du cycle');
+      toast.error(error.response?.data?.error || 'Erreur lors de la création du cycle');
     }
   };
 
   const handleGenerateBulletins = async (cycleId) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir générer les bulletins de paie ? Cela créera un bulletin pour chaque employé actif.')) {
-      return;
-    }
 
     try {
-      const token = localStorage.getItem('token');
-      await axios.post(`${API_URL}/api/cycles-paie/${cycleId}/generate-bulletins`, {}, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      await api.post(`/api/cycles-paie/${cycleId}/generate-bulletins`);
 
       fetchCycles();
+      toast.success('Bulletins générés avec succès');
     } catch (error) {
       console.error('Error generating bulletins:', error);
-      setError(error.response?.data?.error || 'Erreur lors de la génération des bulletins');
+      toast.error(error.response?.data?.error || 'Erreur lors de la génération des bulletins');
     }
   };
 
   const handleEditBulletin = (bulletin) => {
     // TODO: Implement bulletin editing modal/form
-    alert(`Modification du bulletin de ${bulletin.employe.nomComplet} - Fonctionnalité à implémenter`);
+    toast.info(`Modification du bulletin de ${bulletin.employe.nomComplet} - Fonctionnalité à implémenter`);
   };
 
   const handleDeleteBulletin = async (bulletinId) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce bulletin ?')) {
-      return;
-    }
 
     try {
-      const token = localStorage.getItem('token');
-      await axios.delete(`${API_URL}/api/bulletins/${bulletinId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      await api.delete(`/api/bulletins/${bulletinId}`);
 
       fetchCycles();
+      toast.success('Bulletin supprimé avec succès');
     } catch (error) {
       console.error('Error deleting bulletin:', error);
-      setError(error.response?.data?.error || 'Erreur lors de la suppression du bulletin');
+      toast.error(error.response?.data?.error || 'Erreur lors de la suppression du bulletin');
     }
   };
 
   const handleCloseCycle = async (cycleId) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir clôturer ce cycle ? Tous les bulletins doivent être payés.')) {
-      return;
-    }
 
     try {
-      const token = localStorage.getItem('token');
-      await axios.put(`${API_URL}/api/cycles-paie/${cycleId}/close`, {}, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      await api.put(`/api/cycles-paie/${cycleId}/close`);
 
       fetchCycles();
+      toast.success('Cycle clôturé avec succès');
     } catch (error) {
       console.error('Error closing cycle:', error);
-      setError(error.response?.data?.error || 'Erreur lors de la clôture du cycle');
+      toast.error(error.response?.data?.error || 'Erreur lors de la clôture du cycle');
     }
   };
 
   const handleDownloadPDF = async (bulletinId) => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/api/bulletins/${bulletinId}/pdf`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        },
+      const response = await api.get(`/api/bulletins/${bulletinId}/pdf`, {
         responseType: 'blob'
       });
 
@@ -257,46 +223,70 @@ const CyclePaieList = ({ entrepriseId }) => {
                   <h5 className="text-sm font-medium text-gray-700 mb-2">Bulletins:</h5>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                     {cycle.bulletins.map((bulletin) => (
-                      <div key={bulletin.id} className="text-xs bg-gray-50 p-2 rounded">
+                      <div key={bulletin.id} className="text-xs bg-gray-50 p-3 rounded">
                         <p className="font-medium">{bulletin.employe.nomComplet}</p>
-                        <p className="text-gray-600">
-                          {bulletin.netAPayer.toLocaleString('fr-FR')} XOF
+                        <div className="mt-1 space-y-1">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Base:</span>
+                            <span>{bulletin.employe.montantBase.toLocaleString('fr-FR')} XOF</span>
+                          </div>
                           {bulletin.employe.typeContrat === 'JOURNALIER' && bulletin.joursTravailles && (
-                            <span className="ml-2 text-blue-600 text-xs">
-                              ({bulletin.joursTravailles} jours)
-                            </span>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Jours travaillés:</span>
+                              <span className="text-blue-600">{bulletin.joursTravailles}</span>
+                            </div>
                           )}
-                          <span className={`ml-2 px-1 py-0.5 rounded text-xs ${
+                          {bulletin.employe.typeContrat === 'HONORAIRE' && bulletin.joursTravailles && (
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Jours travaillés:</span>
+                              <span className="text-purple-600">{bulletin.joursTravailles}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Brut:</span>
+                            <span>{bulletin.brut.toLocaleString('fr-FR')} XOF</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Retenues (10%):</span>
+                            <span className="text-red-600">-{bulletin.deductions.toLocaleString('fr-FR')} XOF</span>
+                          </div>
+                          <div className="flex justify-between font-medium border-t pt-1">
+                            <span>Net à payer:</span>
+                            <span className="text-green-600">{bulletin.netAPayer.toLocaleString('fr-FR')} XOF</span>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between">
+                          <span className={`px-1 py-0.5 rounded text-xs ${
                             bulletin.statut === 'PAYE' ? 'bg-green-100 text-green-800' :
                             bulletin.statut === 'PARTIEL' ? 'bg-yellow-100 text-yellow-800' :
                             'bg-gray-100 text-gray-800'
                           }`}>
                             {bulletin.statut}
                           </span>
-                        </p>
-                        <div className="mt-2 flex space-x-2">
-                          <button
-                            onClick={() => handleDownloadPDF(bulletin.id)}
-                            className="text-blue-600 hover:text-blue-800 text-xs underline"
-                          >
-                            PDF
-                          </button>
-                          {cycle.statut === 'BROUILLON' && (
-                            <>
-                              <button
-                                onClick={() => handleEditBulletin(bulletin)}
-                                className="text-yellow-600 hover:text-yellow-800 text-xs underline"
-                              >
-                                Modifier
-                              </button>
-                              <button
-                                onClick={() => handleDeleteBulletin(bulletin.id)}
-                                className="text-red-600 hover:text-red-800 text-xs underline"
-                              >
-                                Supprimer
-                              </button>
-                            </>
-                          )}
+                          <div className="flex space-x-2">
+                            <button
+                              onClick={() => handleDownloadPDF(bulletin.id)}
+                              className="text-blue-600 hover:text-blue-800 text-xs underline"
+                            >
+                              PDF
+                            </button>
+                            {cycle.statut === 'BROUILLON' && (
+                              <>
+                                <button
+                                  onClick={() => handleEditBulletin(bulletin)}
+                                  className="text-yellow-600 hover:text-yellow-800 text-xs underline"
+                                >
+                                  Modifier
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteBulletin(bulletin.id)}
+                                  className="text-red-600 hover:text-red-800 text-xs underline"
+                                >
+                                  Supprimer
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))}

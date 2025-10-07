@@ -9,6 +9,8 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
     adresse: '',
     devise: 'XOF',
     typePeriode: 'MENSUEL',
+    couleurPrimaire: '#4F46E5',
+    couleurSecondaire: '#7C3AED',
     adminUser: {
       email: '',
       motDePasse: '',
@@ -25,6 +27,8 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
         adresse: entreprise.adresse || '',
         devise: entreprise.devise || 'XOF',
         typePeriode: entreprise.typePeriode || 'MENSUEL',
+        couleurPrimaire: entreprise.couleurPrimaire || '#4F46E5',
+        couleurSecondaire: entreprise.couleurSecondaire || '#7C3AED',
         adminUser: {
           email: '',
           motDePasse: '',
@@ -37,6 +41,8 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
         adresse: '',
         devise: 'XOF',
         typePeriode: 'MENSUEL',
+        couleurPrimaire: '#4F46E5',
+        couleurSecondaire: '#7C3AED',
         adminUser: {
           email: '',
           motDePasse: '',
@@ -82,6 +88,8 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
     formDataToSend.append('adresse', formData.adresse);
     formDataToSend.append('devise', formData.devise);
     formDataToSend.append('typePeriode', formData.typePeriode);
+    formDataToSend.append('couleurPrimaire', formData.couleurPrimaire);
+    formDataToSend.append('couleurSecondaire', formData.couleurSecondaire);
     if (!entreprise) {
       formDataToSend.append('adminUser[email]', formData.adminUser.email);
       formDataToSend.append('adminUser[motDePasse]', formData.adminUser.motDePasse);
@@ -182,6 +190,54 @@ const EntrepriseForm = ({ entreprise, onClose }) => {
                 <option value="HEBDOMADAIRE">Hebdomadaire</option>
                 <option value="JOURNALIER">Journalier</option>
               </select>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="couleurPrimaire" className="block text-sm font-medium text-gray-700">
+                  Couleur primaire
+                </label>
+                <div className="mt-1 flex items-center space-x-2">
+                  <input
+                    type="color"
+                    name="couleurPrimaire"
+                    id="couleurPrimaire"
+                    value={formData.couleurPrimaire}
+                    onChange={handleChange}
+                    className="h-10 w-16 border border-gray-300 rounded-md cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={formData.couleurPrimaire}
+                    onChange={handleChange}
+                    name="couleurPrimaire"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="#4F46E5"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="couleurSecondaire" className="block text-sm font-medium text-gray-700">
+                  Couleur secondaire
+                </label>
+                <div className="mt-1 flex items-center space-x-2">
+                  <input
+                    type="color"
+                    name="couleurSecondaire"
+                    id="couleurSecondaire"
+                    value={formData.couleurSecondaire}
+                    onChange={handleChange}
+                    className="h-10 w-16 border border-gray-300 rounded-md cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={formData.couleurSecondaire}
+                    onChange={handleChange}
+                    name="couleurSecondaire"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="#7C3AED"
+                  />
+                </div>
+              </div>
             </div>
             {!entreprise && (
               <>

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import QrScanner from 'qr-scanner';
-import axios from 'axios';
-import { API_URL } from '../../data/ApiData';
+import api from '../../api/api';
+import SearchableSelect from '../SearchableSelect';
 
 const AttendanceQRScanner = ({ entrepriseId, onAttendanceRecorded }) => {
   const [scanning, setScanning] = useState(false);
@@ -20,7 +20,7 @@ const AttendanceQRScanner = ({ entrepriseId, onAttendanceRecorded }) => {
     }
 
     return () => {
-      // Cleanup scanner on unmount
+      
       if (qrScannerRef.current) {
         qrScannerRef.current.destroy();
       }
@@ -89,13 +89,9 @@ const AttendanceQRScanner = ({ entrepriseId, onAttendanceRecorded }) => {
 
   const fetchEmployees = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/api/employes?entrepriseId=${entrepriseId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-      setEmployees(response.data.filter(emp => emp.actif));
+      const response = await api.get(`/api/employes?entrepriseId=${entrepriseId}`);
+      const employeesData = response.data.employes || response.data;
+      setEmployees(employeesData.filter(emp => emp.actif));
     } catch (error) {
       console.error('Error fetching employees:', error);
     }
@@ -106,16 +102,14 @@ const AttendanceQRScanner = ({ entrepriseId, onAttendanceRecorded }) => {
 
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      console.log('Recording manual attendance for employee:', selectedEmployee, 'entreprise:', entrepriseId);
 
-      const response = await axios.post(`${API_URL}/api/pointages`, {
+      const response = await api.post(`/api/pointages`, {
         employeId: parseInt(selectedEmployee),
         entrepriseId: parseInt(entrepriseId)
-      }, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
       });
+
+      console.log('Manual attendance response:', response.data);
 
       setResult({
         success: true,
@@ -136,9 +130,10 @@ const AttendanceQRScanner = ({ entrepriseId, onAttendanceRecorded }) => {
 
     } catch (error) {
       console.error('Error recording manual attendance:', error);
+      console.error('Error details:', error.response?.data);
       setResult({
         success: false,
-        message: '❌ Erreur lors de l\'enregistrement du pointage manuel'
+        message: `❌ Erreur: ${error.response?.data?.error || 'Erreur lors de l\'enregistrement du pointage manuel'}`
       });
 
       setTimeout(() => {
@@ -154,26 +149,17 @@ const AttendanceQRScanner = ({ entrepriseId, onAttendanceRecorded }) => {
       setLoading(true);
 
       // Validate QR code with backend
-      const token = localStorage.getItem('token');
-      const response = await axios.post(`${API_URL}/api/pointages/validate-qr`, {
+      const response = await api.post(`/api/pointages/validate-qr`, {
         qrData
-      }, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
       });
 
       if (response.data.valid) {
         const employeId = response.data.employeId;
 
         // Record attendance
-        const attendanceResponse = await axios.post(`${API_URL}/api/pointages`, {
+        const attendanceResponse = await api.post(`/api/pointages`, {
           employeId,
           entrepriseId: parseInt(entrepriseId)
-        }, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
         });
 
         // Arrêter automatiquement le scanner après succès
@@ -225,7 +211,7 @@ const AttendanceQRScanner = ({ entrepriseId, onAttendanceRecorded }) => {
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md mx-auto">
+    <div className="bg-white rounded-2xl shadow-xl p-8 max-w-2xl mx-auto w-full">
       {/* Header avec design Apple-like */}
       <div className="text-center mb-8">
         <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl mx-auto mb-4 flex items-center justify-center shadow-lg">
@@ -397,19 +383,20 @@ const AttendanceQRScanner = ({ entrepriseId, onAttendanceRecorded }) => {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Sélectionner un employé
                 </label>
-                <select
+                <SearchableSelect
+                  options={[
+                    { value: '', label: 'Choisir un employé...' },
+                    ...employees.map(employee => ({
+                      value: employee.id.toString(),
+                      label: `${employee.nomComplet} - ${employee.poste}`
+                    }))
+                  ]}
                   value={selectedEmployee}
-                  onChange={(e) => setSelectedEmployee(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  onChange={(value) => setSelectedEmployee(value)}
+                  placeholder="Rechercher un employé..."
                   disabled={loading}
-                >
-                  <option value="">Choisir un employé...</option>
-                  {employees.map(employee => (
-                    <option key={employee.id} value={employee.id}>
-                      {employee.nomComplet} - {employee.poste}
-                    </option>
-                  ))}
-                </select>
+                  className="w-full"
+                />
               </div>
 
               <div className="flex space-x-3">

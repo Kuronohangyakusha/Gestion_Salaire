@@ -20,7 +20,7 @@ export class AuthService {
     return jwt.sign(
       { id: user.id, email: user.email, role: user.role, entrepriseId: user.entrepriseId },
       process.env.JWT_SECRET!,
-      { expiresIn: '15m' }
+      { expiresIn: '24h' }
     );
   }
 

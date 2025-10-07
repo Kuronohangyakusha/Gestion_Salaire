@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import axios from 'axios';
 import { QRCodeCanvas } from 'qrcode.react';
 import { API_URL } from '../../data/ApiData';
@@ -24,7 +25,7 @@ const EmployeeQRCodeList = ({ entrepriseId }) => {
           Authorization: `Bearer ${token}`
         }
       });
-      setEmployees(response.data);
+      setEmployees(response.data.employes || response.data);
 
       // Générer les QR codes pour tous les employés
       const qrPromises = response.data.map(async (employee) => {
@@ -72,7 +73,7 @@ const EmployeeQRCodeList = ({ entrepriseId }) => {
       }));
     } catch (error) {
       console.error(`Error regenerating QR for employee ${employeeId}:`, error);
-      alert('Erreur lors de la génération du QR code');
+      toast.error('Erreur lors de la génération du QR code');
     }
   };
 

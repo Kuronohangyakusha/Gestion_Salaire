@@ -12,6 +12,9 @@ export class EmployeService {
     async getFiltered(entrepriseId, filters) {
         return this.repository.findFiltered(entrepriseId, filters);
     }
+    async getByEntreprisePaginated(entrepriseId, page = 1, limit = 10, filters = {}) {
+        return this.repository.findByEntreprisePaginated(entrepriseId, page, limit, filters);
+    }
     async getById(id) {
         return this.repository.findById(id);
     }

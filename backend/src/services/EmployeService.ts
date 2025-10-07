@@ -24,6 +24,15 @@ export class EmployeService {
     return this.repository.findFiltered(entrepriseId, filters);
   }
 
+  async getByEntreprisePaginated(entrepriseId: number, page: number = 1, limit: number = 10, filters: {
+    nomComplet?: string;
+    poste?: string;
+    typeContrat?: string;
+    actif?: boolean;
+  } = {}): Promise<{ employes: Employe[], total: number }> {
+    return this.repository.findByEntreprisePaginated(entrepriseId, page, limit, filters);
+  }
+
   async getById(id: number): Promise<Employe | null> {
     return this.repository.findById(id);
   }

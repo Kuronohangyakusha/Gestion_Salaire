@@ -28,4 +28,39 @@ export class UtilisateurRepository implements IRepository<Utilisateur> {
   async findByEmail(email: string): Promise<Utilisateur | null> {
     return prisma.utilisateur.findUnique({ where: { email } });
   }
+
+  async findByEntreprisePaginated(entrepriseId: number, page: number = 1, limit: number = 10, filters: {
+    email?: string;
+    prenom?: string;
+    nom?: string;
+    role?: string;
+  } = {}): Promise<{ utilisateurs: Utilisateur[], total: number }> {
+    const skip = (page - 1) * limit;
+    const where: any = { entrepriseId };
+
+    if (filters.email) {
+      where.email = { contains: filters.email, mode: 'insensitive' };
+    }
+    if (filters.prenom) {
+      where.prenom = { contains: filters.prenom, mode: 'insensitive' };
+    }
+    if (filters.nom) {
+      where.nom = { contains: filters.nom, mode: 'insensitive' };
+    }
+    if (filters.role) {
+      where.role = filters.role;
+    }
+
+    const [utilisateurs, total] = await Promise.all([
+      prisma.utilisateur.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' }
+      }),
+      prisma.utilisateur.count({ where })
+    ]);
+
+    return { utilisateurs, total };
+  }
 }

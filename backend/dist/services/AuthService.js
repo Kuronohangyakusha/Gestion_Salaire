@@ -12,7 +12,7 @@ export class AuthService {
         return bcrypt.compare(password, hash);
     }
     generateAccessToken(user) {
-        return jwt.sign({ id: user.id, email: user.email, role: user.role, entrepriseId: user.entrepriseId }, process.env.JWT_SECRET, { expiresIn: '15m' });
+        return jwt.sign({ id: user.id, email: user.email, role: user.role, entrepriseId: user.entrepriseId }, process.env.JWT_SECRET, { expiresIn: '24h' });
     }
     generateRefreshToken(user) {
         return jwt.sign({ id: user.id }, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });

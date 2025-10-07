@@ -3,7 +3,7 @@ import { PrismaClient, Role, TypeContrat, StatutCycle, StatutBulletin, ModePaiem
 const prisma = new PrismaClient();
 
 async function main() {
-  // Création des entreprises
+ 
   const entreprise1 = await prisma.entreprise.create({
     data: {
       nom: "Tech Solutions",
@@ -128,12 +128,11 @@ async function main() {
     ],
   });
 
-  console.log("✅ Données de seed insérées avec succès !");
+  // Données de seed insérées avec succès
 }
 
 main()
   .catch((e) => {
-    console.error(e);
     process.exit(1);
   })
   .finally(async () => {

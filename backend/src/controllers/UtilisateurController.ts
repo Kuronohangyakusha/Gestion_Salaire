@@ -2,10 +2,14 @@ import type { Request, Response } from 'express';
 import type { Utilisateur } from '@prisma/client';
 import { UtilisateurService } from '../services/UtilisateurService.js';
 import { AuthService } from '../services/AuthService.js';
+import { EmailService } from '../services/EmailService.js';
+import { EntrepriseRepository } from '../repository/EntrepriseRepository.js';
 
 export class UtilisateurController {
   private service = new UtilisateurService();
   private authService = new AuthService();
+  private emailService = new EmailService();
+  private entrepriseRepo = new EntrepriseRepository();
 
   async getAll(req: Request, res: Response) {
     try {
@@ -49,10 +53,30 @@ export class UtilisateurController {
         entrepriseId,
       } as Omit<Utilisateur, 'id'>;
       const utilisateur = await this.service.create(data);
+
+      // Send email with credentials
+      try {
+        let entrepriseName: string | undefined;
+        if (entrepriseId) {
+          const entreprise = await this.entrepriseRepo.findById(entrepriseId);
+          entrepriseName = entreprise?.nom;
+        }
+        await this.emailService.sendUserCredentials(email, password, role, entrepriseName);
+      } catch (emailError) {
+        console.error('Error sending email:', emailError);
+        // Don't fail the user creation if email fails
+      }
+
       res.status(201).json(utilisateur);
     } catch (error: any) {
       console.error('Create user error:', error);
-      res.status(500).json({ error: error.message || 'Internal server error' });
+
+      // Handle Prisma unique constraint error
+      if (error.code === 'P2002' && error.meta?.target?.includes('email')) {
+        return res.status(409).json({ error: 'Un utilisateur avec cet email existe déjà' });
+      }
+
+      res.status(500).json({ error: error.message || 'Erreur interne du serveur' });
     }
   }
 
@@ -109,8 +133,18 @@ export class UtilisateurController {
 
   async register(req: any, res: Response) {
     try {
+      const { email, password, prenom, nom } = req.body;
       const userData = { ...req.body, role: 'SUPER_ADMIN' };
       const result = await this.authService.register(userData);
+
+      // Send email with credentials
+      try {
+        await this.emailService.sendUserCredentials(email, password, 'SUPER_ADMIN');
+      } catch (emailError) {
+        console.error('Error sending email:', emailError);
+        // Don't fail the registration if email fails
+      }
+
       res.status(201).json(result);
     } catch (error: any) {
       res.status(500).json({ error: error.message });

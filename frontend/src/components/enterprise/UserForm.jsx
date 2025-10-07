@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { useUtilisateur } from '../../contextes/UtilisateurContext';
-import axios from 'axios';
-import { API_URL } from '../../data/ApiData';
+import api from '../../api/api';
+import SearchableSelect from '../SearchableSelect';
 
 const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
   const { token } = useUtilisateur();
@@ -20,7 +21,7 @@ const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
     if (editingUser) {
       setFormData({
         email: editingUser.email || '',
-        password: '', // Don't prefill password for security
+        password: '', 
         prenom: editingUser.prenom || '',
         nom: editingUser.nom || '',
         role: editingUser.role || 'VIGILE',
@@ -39,6 +40,37 @@ const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Validation JavaScript
+    if (!formData.email) {
+      toast.error('L\'email est requis');
+      return;
+    }
+    if (!formData.email.includes('@')) {
+      toast.error('L\'email n\'est pas valide');
+      return;
+    }
+    if (!editingUser && !formData.password) {
+      toast.error('Le mot de passe est requis pour un nouvel utilisateur');
+      return;
+    }
+    if (formData.password && formData.password.length < 6) {
+      toast.error('Le mot de passe doit contenir au moins 6 caractères');
+      return;
+    }
+    if (!formData.prenom) {
+      toast.error('Le prénom est requis');
+      return;
+    }
+    if (!formData.nom) {
+      toast.error('Le nom est requis');
+      return;
+    }
+    if (!formData.role) {
+      toast.error('Le rôle est requis');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
@@ -56,24 +88,18 @@ const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
           updateData.password = formData.password;
         }
 
-        await axios.put(`${API_URL}/api/utilisateurs/${editingUser.id}`, updateData, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        await api.put(`/api/utilisateurs/${editingUser.id}`, updateData);
+        toast.success('Utilisateur modifié avec succès');
       } else {
         // Create new user
-        await axios.post(`${API_URL}/api/utilisateurs`, formData, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        await api.post(`/api/utilisateurs`, formData);
+        toast.success('Utilisateur créé avec succès');
       }
 
       onClose();
     } catch (error) {
       console.error('Error:', error);
-      if (error.response && error.response.data) {
-        setError(error.response.data.message || 'Erreur lors de la sauvegarde');
-      } else {
-        setError('Erreur lors de la sauvegarde de l\'utilisateur');
-      }
+      toast.error(error.response?.data?.message || 'Erreur lors de la sauvegarde de l\'utilisateur');
     } finally {
       setLoading(false);
     }
@@ -95,7 +121,6 @@ const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
                 type="email"
                 name="email"
                 id="email"
-                required
                 value={formData.email}
                 onChange={handleChange}
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
@@ -110,7 +135,6 @@ const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
                 type="password"
                 name="password"
                 id="password"
-                required={!editingUser}
                 value={formData.password}
                 onChange={handleChange}
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
@@ -125,7 +149,6 @@ const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
                 type="text"
                 name="prenom"
                 id="prenom"
-                required
                 value={formData.prenom}
                 onChange={handleChange}
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
@@ -140,7 +163,6 @@ const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
                 type="text"
                 name="nom"
                 id="nom"
-                required
                 value={formData.nom}
                 onChange={handleChange}
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
@@ -151,18 +173,16 @@ const UserForm = ({ entrepriseId, user: editingUser, onClose }) => {
               <label htmlFor="role" className="block text-sm font-medium text-gray-700">
                 Rôle
               </label>
-              <select
-                name="role"
-                id="role"
-                required
+              <SearchableSelect
+                options={[
+                  { value: 'VIGILE', label: 'Vigile' },
+                  { value: 'CAISSIER', label: 'Caissier' },
+                  { value: 'ADMIN', label: 'Admin' }
+                ]}
                 value={formData.role}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-              >
-                <option value="VIGILE">Vigile</option>
-                <option value="CAISSIER">Caissier</option>
-                <option value="ADMIN">Admin</option>
-              </select>
+                onChange={(value) => setFormData(prev => ({ ...prev, role: value }))}
+                placeholder="Sélectionner un rôle..."
+              />
             </div>
 
             {error && (

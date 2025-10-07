@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { useUtilisateur } from '../../contextes/UtilisateurContext';
-import axios from 'axios';
-import { API_URL } from '../../data/ApiData';
+import api from '../../api/api';
 import UserForm from './UserForm';
+import Pagination from '../Pagination';
 
 const UserList = ({ entrepriseId }) => {
   const { user, token } = useUtilisateur();
@@ -17,18 +18,38 @@ const UserList = ({ entrepriseId }) => {
     prenom: '',
     nom: ''
   });
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalItems: 0,
+    itemsPerPage: 5
+  });
 
   useEffect(() => {
     fetchUsers();
-  }, [entrepriseId, filters]);
+  }, [entrepriseId, filters, pagination.currentPage]);
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_URL}/api/entreprises/${entrepriseId}/users`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const params = new URLSearchParams({
+        page: pagination.currentPage.toString(),
+        limit: pagination.itemsPerPage.toString()
       });
-      setUsers(response.data);
+
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value && value.trim() !== '') {
+          params.append(key, value);
+        }
+      });
+
+      const response = await api.get(`/api/entreprises/${entrepriseId}/users?${params.toString()}`);
+      setUsers(response.data.utilisateurs || response.data);
+      setPagination(prev => ({
+        ...prev,
+        totalPages: Math.ceil((response.data.total || response.data.length) / prev.itemsPerPage),
+        totalItems: response.data.total || response.data.length
+      }));
       setError(null);
     } catch (err) {
       setError('Erreur lors du chargement des utilisateurs');
@@ -39,16 +60,13 @@ const UserList = ({ entrepriseId }) => {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) {
-      try {
-        await axios.delete(`${API_URL}/api/utilisateurs/${id}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        fetchUsers(); // Refresh the list
-      } catch (err) {
-        setError('Erreur lors de la suppression');
-        console.error('Error deleting user:', err);
-      }
+    try {
+      await api.delete(`/api/utilisateurs/${id}`);
+      fetchUsers(); // Refresh the list
+      toast.success('Utilisateur supprimé avec succès');
+    } catch (err) {
+      toast.error('Erreur lors de la suppression de l\'utilisateur');
+      console.error('Error deleting user:', err);
     }
   };
 
@@ -69,16 +87,13 @@ const UserList = ({ entrepriseId }) => {
       ...prev,
       [name]: value
     }));
+    // Reset to first page when filters change
+    setPagination(prev => ({ ...prev, currentPage: 1 }));
   };
 
-  const filteredUsers = users.filter(user => {
-    return (
-      user.email.toLowerCase().includes(filters.email.toLowerCase()) &&
-      user.prenom.toLowerCase().includes(filters.prenom.toLowerCase()) &&
-      user.nom.toLowerCase().includes(filters.nom.toLowerCase()) &&
-      (filters.role === '' || user.role === filters.role)
-    );
-  });
+  const handlePageChange = (page) => {
+    setPagination(prev => ({ ...prev, currentPage: page }));
+  };
 
   const getRoleLabel = (role) => {
     const labels = {
@@ -183,22 +198,28 @@ const UserList = ({ entrepriseId }) => {
         </div>
       </div>
 
-      {filteredUsers.length === 0 ? (
+      {users.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-gray-500">Aucun utilisateur trouvé</p>
         </div>
       ) : (
-        <div className="bg-white shadow overflow-hidden sm:rounded-md">
-          <ul className="divide-y divide-gray-200">
-            {filteredUsers.map((user) => (
-              <li key={user.id} className="px-6 py-4">
+        <>
+          <div className="bg-white shadow overflow-hidden sm:rounded-md">
+            <ul className="divide-y divide-gray-200">
+              {users.map((user) => {
+                console.log('User object:', user);
+                console.log('Prenom:', user.prenom, 'Nom:', user.nom);
+                console.log('Prenom type:', typeof user.prenom, 'Nom type:', typeof user.nom);
+                console.log('Prenom is null?', user.prenom === null, 'Nom is null?', user.nom === null);
+                return (
+                <li key={user.id} className="px-6 py-4">
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <div className="flex items-center">
                       <div className="flex-shrink-0 h-10 w-10">
                         <div className="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center">
                           <span className="text-white font-medium text-sm">
-                            {user.prenom.charAt(0).toUpperCase()}{user.nom.charAt(0).toUpperCase()}
+                            {(user.prenom && user.prenom.charAt(0).toUpperCase()) || '?'}{(user.nom && user.nom.charAt(0).toUpperCase()) || '?'}
                           </span>
                         </div>
                       </div>
@@ -235,9 +256,22 @@ const UserList = ({ entrepriseId }) => {
                   </div>
                 </div>
               </li>
-            ))}
+               )
+             })}
           </ul>
         </div>
+
+        {/* Pagination */}
+        {pagination.totalPages > 1 && (
+          <Pagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            onPageChange={handlePageChange}
+            totalItems={pagination.totalItems}
+            itemsPerPage={pagination.itemsPerPage}
+          />
+        )}
+      </>
       )}
 
       {showForm && (

@@ -14,7 +14,7 @@ import PaymentList from './PaymentList';
 import PaymentForm from './PaymentForm';
 import AttendanceQRScanner from './AttendanceQRScanner';
 import AttendanceList from './AttendanceList';
-import EmployeeQRCodeList from './EmployeeQRCodeList';
+// import EmployeeQRCodeList from './EmployeeQRCodeList';
 import UserList from './UserList';
 
 const EnterpriseDashboard = () => {
@@ -22,36 +22,44 @@ const EnterpriseDashboard = () => {
   const { user, token, logout } = useUtilisateur();
   const { entreprises } = useEntreprise();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentView, setCurrentView] = useState(
-    user?.role === 'CAISSIER' ? 'payments' :
-    user?.role === 'VIGILE' ? 'attendance' :
-    'dashboard'
-  );
+  const [currentView, setCurrentView] = useState(() => {
+    // Restore from localStorage or use default
+    const savedView = localStorage.getItem('currentView');
+    if (savedView) return savedView;
+
+    return user?.role === 'CAISSIER' ? 'payments' :
+           user?.role === 'VIGILE' ? 'attendance' :
+           'dashboard';
+  });
   const [showPaymentForm, setShowPaymentForm] = useState(false);
   const [entreprise, setEntreprise] = useState(null);
   const [admin, setAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [attendanceRefreshTrigger, setAttendanceRefreshTrigger] = useState(0);
 
   // If not authenticated, don't render anything (ProtectedRoute will handle redirect)
   if (!user || !token) {
     return null;
   }
 
+  // Save currentView to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('currentView', currentView);
+  }, [currentView]);
+
   useEffect(() => {
     const fetchEntreprise = async () => {
       const entrepriseId = parseInt(id);
-      console.log('Fetching entreprise:', entrepriseId, 'for user:', user);
 
       // Check access
       if (user?.role !== 'SUPER_ADMIN' && (user?.role === 'ADMIN' || user?.role === 'CAISSIER' || user?.role === 'VIGILE') && user.entrepriseId !== entrepriseId) {
-        console.error('Access denied: user entrepriseId', user.entrepriseId, '!= requested entrepriseId', entrepriseId);
         setError('Accès non autorisé à cette entreprise');
         setLoading(false);
         return;
       }
 
-      // Try to find in context first (for SUPER_ADMIN)
+       
       let foundEntreprise = entreprises.find(ent => ent.id === entrepriseId);
 
       if (!foundEntreprise) {
@@ -68,18 +76,20 @@ const EnterpriseDashboard = () => {
         }
       }
 
+      // Apply enterprise colors to CSS variables
+      if (foundEntreprise) {
+        document.documentElement.style.setProperty('--enterprise-primary', foundEntreprise.couleurPrimaire || '#4F46E5');
+        document.documentElement.style.setProperty('--enterprise-secondary', foundEntreprise.couleurSecondaire || '#7C3AED');
+      }
+
       // Fetch admin user for this entreprise
       try {
-        console.log('Fetching users for entreprise:', entrepriseId);
         const usersResponse = await axios.get(`${API_URL}/api/entreprises/${entrepriseId}/users`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        console.log('Users response:', usersResponse.data);
-        const adminUser = usersResponse.data.find(u => u.role === 'ADMIN');
-        console.log('Found admin user:', adminUser);
+        const adminUser = usersResponse.data.utilisateurs.find(u => u.role === 'ADMIN');
         setAdmin(adminUser);
       } catch (err) {
-        console.error('Could not load admin user:', err);
         // Don't set error, just continue without admin info
       }
 
@@ -111,7 +121,8 @@ const EnterpriseDashboard = () => {
           <p className="text-gray-600 mb-4">{error || "L'entreprise demandée n'existe pas ou vous n'avez pas accès."}</p>
           <Link
             to="/home"
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
+            className="text-white px-4 py-2 rounded-md text-sm font-medium hover:opacity-90"
+            style={{ backgroundColor: 'var(--enterprise-primary)' }}
           >
             Retour à l'accueil
           </Link>
@@ -155,7 +166,8 @@ const EnterpriseDashboard = () => {
               {user && (user.role === 'ADMIN' || user.role === 'CAISSIER' || user.role === 'SUPER_ADMIN') && (
                 <button
                   onClick={() => setShowPaymentForm(true)}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
+                  className="text-white px-4 py-2 rounded-md text-sm font-medium hover:opacity-90"
+                  style={{ backgroundColor: 'var(--enterprise-primary)' }}
                 >
                   Nouveau paiement
                 </button>
@@ -171,10 +183,9 @@ const EnterpriseDashboard = () => {
           <div className="space-y-6">
             <h2 className="text-2xl font-bold text-gray-900">Système de pointage QR Code</h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <AttendanceQRScanner entrepriseId={parseInt(id)} />
-              <EmployeeQRCodeList entrepriseId={parseInt(id)} />
+              <AttendanceQRScanner entrepriseId={parseInt(id)} onAttendanceRecorded={() => setAttendanceRefreshTrigger(prev => prev + 1)} />
+              <AttendanceList entrepriseId={parseInt(id)} refreshTrigger={attendanceRefreshTrigger} />
             </div>
-            <AttendanceList entrepriseId={parseInt(id)} />
           </div>
         );
       default:

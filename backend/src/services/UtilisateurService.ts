@@ -23,4 +23,13 @@ export class UtilisateurService {
   async delete(id: number): Promise<void> {
     return this.repository.delete(id);
   }
+
+  async getByEntreprisePaginated(entrepriseId: number, page: number = 1, limit: number = 10, filters: {
+    email?: string;
+    prenom?: string;
+    nom?: string;
+    role?: string;
+  } = {}): Promise<{ utilisateurs: Utilisateur[], total: number }> {
+    return this.repository.findByEntreprisePaginated(entrepriseId, page, limit, filters);
+  }
 }

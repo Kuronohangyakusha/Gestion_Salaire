@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { useEmploye } from '../../contextes/EmployeContext';
+import api from '../../api/api';
 import { API_URL } from '../../data/ApiData';
+import SearchableSelect from '../SearchableSelect';
 
 const EmployeForm = ({ entrepriseId, employe, onClose }) => {
   const { createEmploye, updateEmploye } = useEmploye();
@@ -42,6 +45,25 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Validation JavaScript
+    if (!formData.nomComplet.trim()) {
+      toast.error('Le nom complet est requis');
+      return;
+    }
+    if (!formData.poste.trim()) {
+      toast.error('Le poste est requis');
+      return;
+    }
+    if (!formData.typeContrat) {
+      toast.error('Le type de contrat est requis');
+      return;
+    }
+    if (!formData.montantBase || parseFloat(formData.montantBase) <= 0) {
+      toast.error('Le montant de base doit être un nombre positif');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
@@ -56,9 +78,10 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
         const result = await updateEmploye(employe.id, submitData);
         setLoading(false);
         if (result.success) {
+          toast.success('Employé modifié avec succès');
           onClose();
         } else {
-          setError(result.message);
+          toast.error(result.message);
         }
       } else {
         // Pour la création, gérer le PDF de la carte de pointage
@@ -85,15 +108,18 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
             link.remove();
             window.URL.revokeObjectURL(url);
 
+            toast.success('Employé créé avec succès');
             // Fermer le formulaire
             onClose();
           } else {
             // Si c'est du JSON normal, essayer de le parser
             try {
               const result = await response.json();
+              toast.success('Employé créé avec succès');
               onClose();
             } catch (jsonError) {
               // Si parsing JSON échoue, fermer quand même
+              toast.success('Employé créé avec succès');
               onClose();
             }
           }
@@ -101,15 +127,15 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
           // Essayer de parser l'erreur, sinon message générique
           try {
             const errorData = await response.json();
-            setError(errorData.error || 'Erreur lors de la création');
+            toast.error(errorData.error || 'Erreur lors de la création');
           } catch (jsonError) {
-            setError('Erreur lors de la création de l\'employé');
+            toast.error('Erreur lors de la création de l\'employé');
           }
         }
       }
     } catch (error) {
       console.error('Error:', error);
-      setError('Erreur lors de la création de l\'employé');
+      toast.error('Erreur lors de la création de l\'employé');
     } finally {
       setLoading(false);
     }
@@ -131,7 +157,6 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
                 type="text"
                 name="nomComplet"
                 id="nomComplet"
-                required
                 value={formData.nomComplet}
                 onChange={handleChange}
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
@@ -146,7 +171,6 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
                 type="text"
                 name="poste"
                 id="poste"
-                required
                 value={formData.poste}
                 onChange={handleChange}
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
@@ -157,18 +181,16 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
               <label htmlFor="typeContrat" className="block text-sm font-medium text-gray-700">
                 Type de contrat
               </label>
-              <select
-                name="typeContrat"
-                id="typeContrat"
-                required
+              <SearchableSelect
+                options={[
+                  { value: 'FIXE', label: 'Fixe' },
+                  { value: 'JOURNALIER', label: 'Journalier' },
+                  { value: 'HONORAIRE', label: 'Honoraire' }
+                ]}
                 value={formData.typeContrat}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-              >
-                <option value="FIXE">Fixe</option>
-                <option value="JOURNALIER">Journalier</option>
-                <option value="HONORAIRE">Honoraire</option>
-              </select>
+                onChange={(value) => setFormData(prev => ({ ...prev, typeContrat: value }))}
+                placeholder="Sélectionner un type de contrat..."
+              />
             </div>
 
             <div>
@@ -179,8 +201,6 @@ const EmployeForm = ({ entrepriseId, employe, onClose }) => {
                 type="number"
                 name="montantBase"
                 id="montantBase"
-                required
-                min="0"
                 step="0.01"
                 value={formData.montantBase}
                 onChange={handleChange}

@@ -40,9 +40,10 @@ export class PointageService {
 
     if (existingAttendance) {
       // Update existing attendance with departure time
+      const newStatus = this.determineStatus(existingAttendance.heureArrivee, new Date());
       return this.repository.update(existingAttendance.id, {
         heureDepart: new Date(),
-        statut: this.determineStatus(existingAttendance.heureArrivee, new Date())
+        statut: newStatus
       });
     } else {
       // Create new attendance record
@@ -71,6 +72,10 @@ export class PointageService {
 
   async getByEntreprise(entrepriseId: number): Promise<Pointage[]> {
     return this.repository.findByEntreprise(entrepriseId);
+  }
+
+  async getByEntreprisePaginated(entrepriseId: number, page: number = 1, limit: number = 5): Promise<{ pointages: Pointage[], total: number }> {
+    return this.repository.findByEntreprisePaginated(entrepriseId, page, limit);
   }
 
   async getByDateRange(entrepriseId: number, startDate: Date, endDate: Date): Promise<Pointage[]> {
@@ -131,13 +136,10 @@ export class PointageService {
 
   async validateQRCode(qrData: string): Promise<{ employeId: number; valid: boolean }> {
     try {
-      console.log('Validating QR code:', qrData);
       const parsed = JSON.parse(qrData);
-      console.log('Parsed QR data:', parsed);
 
       // Vérifier que c'est bien un QR code de pointage
       if (parsed.type !== 'attendance' || !parsed.employeId) {
-        console.log('Invalid QR code format');
         return { employeId: 0, valid: false };
       }
 
@@ -148,14 +150,11 @@ export class PointageService {
       });
 
       if (!employee || !employee.actif) {
-        console.log('Employee not found or inactive');
         return { employeId: parsed.employeId, valid: false };
       }
 
-      console.log('QR code valid for employee:', parsed.employeId);
       return { employeId: parsed.employeId, valid: true };
     } catch (error) {
-      console.error('Error parsing QR code:', error);
       return { employeId: 0, valid: false };
     }
   }

@@ -54,4 +54,42 @@ export class EmployeRepository implements IRepository<Employe> {
   async delete(id: number): Promise<void> {
     await prisma.employe.delete({ where: { id } });
   }
+
+  async findByEntreprisePaginated(entrepriseId: number, page: number = 1, limit: number = 10, filters: {
+    nomComplet?: string;
+    poste?: string;
+    typeContrat?: string;
+    actif?: boolean;
+  } = {}): Promise<{ employes: Employe[], total: number }> {
+    const skip = (page - 1) * limit;
+    const where: any = { entrepriseId };
+
+    if (filters.nomComplet) {
+      where.nomComplet = { contains: filters.nomComplet, mode: 'insensitive' };
+    }
+    if (filters.poste) {
+      where.poste = { contains: filters.poste, mode: 'insensitive' };
+    }
+    if (filters.typeContrat) {
+      where.typeContrat = filters.typeContrat;
+    }
+    if (filters.actif !== undefined) {
+      where.actif = filters.actif;
+    }
+
+    const [employes, total] = await Promise.all([
+      prisma.employe.findMany({
+        where,
+        include: {
+          entreprise: true
+        },
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' }
+      }),
+      prisma.employe.count({ where })
+    ]);
+
+    return { employes, total };
+  }
 }

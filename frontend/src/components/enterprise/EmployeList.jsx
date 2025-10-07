@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { useEmploye } from '../../contextes/EmployeContext';
 import { useUtilisateur } from '../../contextes/UtilisateurContext';
 import EmployeForm from './EmployeForm';
 import EmployeDetails from './EmployeDetails';
+import Pagination from '../Pagination';
 
 const EmployeList = ({ entrepriseId }) => {
-  const { employes, loading, error, fetchEmployes, deleteEmploye } = useEmploye();
+  const { employes, pagination, loading, error, fetchEmployes, deleteEmploye, updatePagination } = useEmploye();
   const { user } = useUtilisateur();
   const [showForm, setShowForm] = useState(false);
   const [editingEmploye, setEditingEmploye] = useState(null);
@@ -22,15 +24,18 @@ const EmployeList = ({ entrepriseId }) => {
   useEffect(() => {
     if (entrepriseId) {
       setInitialLoad(true);
-      fetchEmployes(entrepriseId, filters).finally(() => {
+      fetchEmployes(entrepriseId, filters, pagination.currentPage, pagination.itemsPerPage).finally(() => {
         setInitialLoad(false);
       });
     }
-  }, [entrepriseId, filters]); // Removed fetchEmployes from dependencies to prevent infinite loop
+  }, [entrepriseId, filters, pagination.currentPage]); // Removed fetchEmployes from dependencies to prevent infinite loop
 
   const handleDelete = async (id) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cet employé ?')) {
+    try {
       await deleteEmploye(id);
+      toast.success('Employé supprimé avec succès');
+    } catch (error) {
+      toast.error('Erreur lors de la suppression de l\'employé');
     }
   };
 
@@ -60,6 +65,12 @@ const EmployeList = ({ entrepriseId }) => {
       ...prev,
       [name]: value
     }));
+    // Reset to first page when filters change
+    updatePagination({ currentPage: 1 });
+  };
+
+  const handlePageChange = (page) => {
+    updatePagination({ currentPage: page });
   };
 
   if (loading || initialLoad) {
@@ -154,79 +165,92 @@ const EmployeList = ({ entrepriseId }) => {
           <p className="text-gray-500">Aucun employé trouvé</p>
         </div>
       ) : (
-        <div className="bg-white shadow overflow-hidden sm:rounded-md">
-          <ul className="divide-y divide-gray-200">
-            {employes.map((employe) => (
-              <li key={employe.id} className="px-6 py-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 h-10 w-10">
-                        <div className="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center">
-                          <span className="text-white font-medium text-sm">
-                            {employe.nomComplet.charAt(0).toUpperCase()}
-                          </span>
+        <>
+          <div className="bg-white shadow overflow-hidden sm:rounded-md">
+            <ul className="divide-y divide-gray-200">
+              {employes.map((employe) => (
+                <li key={employe.id} className="px-6 py-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0 h-10 w-10">
+                          <div className="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center">
+                            <span className="text-white font-medium text-sm">
+                              {employe.nomComplet.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="ml-4">
+                          <div className="text-sm font-medium text-gray-900">
+                            {employe.nomComplet}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            {employe.poste}
+                          </div>
                         </div>
                       </div>
-                      <div className="ml-4">
+                    </div>
+                    <div className="flex items-center space-x-4">
+                      <div className="text-right">
                         <div className="text-sm font-medium text-gray-900">
-                          {employe.nomComplet}
+                          {new Intl.NumberFormat('fr-FR', {
+                            style: 'currency',
+                            currency: 'XOF',
+                          }).format(employe.montantBase)}
                         </div>
                         <div className="text-sm text-gray-500">
-                          {employe.poste}
+                          {employe.typeContrat}
                         </div>
                       </div>
+                      <div className="flex items-center space-x-2">
+                        <span className={`inline-block px-2 py-1 text-xs rounded-full ${
+                          employe.actif
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {employe.actif ? 'Actif' : 'Inactif'}
+                        </span>
+                        <button
+                          onClick={() => handleDetails(employe)}
+                          className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm"
+                        >
+                          Détails
+                        </button>
+                        {user && user.role !== 'CAISSIER' && (
+                          <>
+                            <button
+                              onClick={() => handleEdit(employe)}
+                              className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded text-sm"
+                            >
+                              Modifier
+                            </button>
+                            <button
+                              onClick={() => handleDelete(employe.id)}
+                              className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm"
+                            >
+                              Supprimer
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-4">
-                    <div className="text-right">
-                      <div className="text-sm font-medium text-gray-900">
-                        {new Intl.NumberFormat('fr-FR', {
-                          style: 'currency',
-                          currency: 'XOF',
-                        }).format(employe.montantBase)}
-                      </div>
-                      <div className="text-sm text-gray-500">
-                        {employe.typeContrat}
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <span className={`inline-block px-2 py-1 text-xs rounded-full ${
-                        employe.actif
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {employe.actif ? 'Actif' : 'Inactif'}
-                      </span>
-                      <button
-                        onClick={() => handleDetails(employe)}
-                        className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm"
-                      >
-                        Détails
-                      </button>
-                      {user && user.role !== 'CAISSIER' && (
-                        <>
-                          <button
-                            onClick={() => handleEdit(employe)}
-                            className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded text-sm"
-                          >
-                            Modifier
-                          </button>
-                          <button
-                            onClick={() => handleDelete(employe.id)}
-                            className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm"
-                          >
-                            Supprimer
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Pagination */}
+          {pagination.totalPages > 1 && (
+            <Pagination
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              onPageChange={handlePageChange}
+              totalItems={pagination.totalItems}
+              itemsPerPage={pagination.itemsPerPage}
+            />
+          )}
+        </>
       )}
 
       {showForm && (

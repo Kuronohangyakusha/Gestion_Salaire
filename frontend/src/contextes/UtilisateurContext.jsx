@@ -16,16 +16,24 @@ export const useUtilisateur = () => {
 export const UtilisateurProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('token') || null);
   const [loading, setLoading] = useState(false);
+  const [initializing, setInitializing] = useState(true);
 
-  // Initialiser l'utilisateur immédiatement si un token existe
+  
   const getInitialUser = () => {
     const storedToken = localStorage.getItem('token');
     if (storedToken) {
       try {
-        return jwtDecode(storedToken);
+        const decoded = jwtDecode(storedToken);
+        // Check if token is expired (with 5 minute buffer)
+        if (decoded.exp * 1000 < Date.now() + 5 * 60 * 1000) {
+          // Token is expired or will expire soon, will refresh in useEffect
+          return null;
+        }
+        return decoded;
       } catch (error) {
         console.error('Invalid stored token:', error);
         localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
         return null;
       }
     }
@@ -33,6 +41,57 @@ export const UtilisateurProvider = ({ children }) => {
   };
 
   const [user, setUser] = useState(getInitialUser());
+
+  // Handle token refresh on initialization
+  useEffect(() => {
+    const initializeAuth = async () => {
+      const storedToken = localStorage.getItem('token');
+      if (storedToken) {
+        try {
+          const decoded = jwtDecode(storedToken);
+          // Check if token is expired (with 5 minute buffer)
+          if (decoded.exp * 1000 < Date.now() + 5 * 60 * 1000) {
+            // Token is expired or will expire soon, try to refresh
+            const refreshToken = localStorage.getItem('refreshToken');
+            if (refreshToken) {
+              try {
+                const response = await fetch('http://localhost:3000/api/utilisateurs/refresh', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({ refreshToken }),
+                });
+                if (response.ok) {
+                  const data = await response.json();
+                  localStorage.setItem('token', data.accessToken);
+                  localStorage.setItem('refreshToken', data.refreshToken);
+                  setToken(data.accessToken);
+                  const newDecoded = jwtDecode(data.accessToken);
+                  setUser(newDecoded);
+                } else {
+                  // Refresh failed, clear tokens
+                  localStorage.removeItem('token');
+                  localStorage.removeItem('refreshToken');
+                }
+              } catch (error) {
+                console.error('Error refreshing token on init:', error);
+                localStorage.removeItem('token');
+                localStorage.removeItem('refreshToken');
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Error checking token:', error);
+          localStorage.removeItem('token');
+          localStorage.removeItem('refreshToken');
+        }
+      }
+      setInitializing(false);
+    };
+
+    initializeAuth();
+  }, []);
 
   useEffect(() => {
     if (token && !user) {
@@ -51,10 +110,11 @@ export const UtilisateurProvider = ({ children }) => {
     try {
       console.log('Attempting login for:', email);
       const response = await axios.post(`${API_URL}/api/utilisateurs/login`, { email, password });
-      const { accessToken } = response.data;
+      const { accessToken, refreshToken } = response.data;
       console.log('Login successful, token received');
       setToken(accessToken);
       localStorage.setItem('token', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
       const decoded = jwtDecode(accessToken);
       console.log('Decoded user:', decoded);
       setUser(decoded);
@@ -85,6 +145,8 @@ export const UtilisateurProvider = ({ children }) => {
     setUser(null);
     setToken(null);
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('currentView');
   };
 
   const isAuthenticated = () => !!user;
@@ -95,6 +157,7 @@ export const UtilisateurProvider = ({ children }) => {
     user,
     token,
     loading,
+    initializing,
     login,
     register,
     logout,

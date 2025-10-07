@@ -8,6 +8,10 @@ export declare class PointageRepository implements IRepository<Pointage> {
     delete(id: number): Promise<void>;
     findByEmploye(employeId: number): Promise<Pointage[]>;
     findByEntreprise(entrepriseId: number): Promise<Pointage[]>;
+    findByEntreprisePaginated(entrepriseId: number, page?: number, limit?: number): Promise<{
+        pointages: Pointage[];
+        total: number;
+    }>;
     findByDateRange(entrepriseId: number, startDate: Date, endDate: Date): Promise<Pointage[]>;
     checkTodayAttendance(employeId: number, date: Date): Promise<Pointage | null>;
 }

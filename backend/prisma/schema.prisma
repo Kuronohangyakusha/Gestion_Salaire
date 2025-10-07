@@ -8,16 +8,18 @@ datasource db {
 }
 
 model Entreprise {
-  id           Int           @id @default(autoincrement())
-  nom          String
-  logo         String?
-  adresse      String?
-  devise       String        @default("XOF")
-  typePeriode  String
-  cyclesPaie   CyclePaie[]
-  employes     Employe[]
-  pointages    Pointage[]
-  utilisateurs Utilisateur[]
+  id                Int           @id @default(autoincrement())
+  nom               String
+  logo              String?
+  adresse           String?
+  devise            String        @default("XOF")
+  typePeriode       String
+  couleurPrimaire   String        @default("#4F46E5")
+  couleurSecondaire String        @default("#7C3AED")
+  cyclesPaie        CyclePaie[]
+  employes          Employe[]
+  pointages         Pointage[]
+  utilisateurs      Utilisateur[]
 }
 
 model Utilisateur {

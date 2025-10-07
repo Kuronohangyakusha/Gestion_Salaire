@@ -71,6 +71,28 @@ export class PointageRepository implements IRepository<Pointage> {
     });
   }
 
+  async findByEntreprisePaginated(entrepriseId: number, page: number = 1, limit: number = 5): Promise<{ pointages: Pointage[], total: number }> {
+    const skip = (page - 1) * limit;
+
+    const [pointages, total] = await Promise.all([
+      prisma.pointage.findMany({
+        where: { entrepriseId },
+        include: {
+          employe: true,
+          entreprise: true
+        },
+        orderBy: { date: 'desc' },
+        skip,
+        take: limit
+      }),
+      prisma.pointage.count({
+        where: { entrepriseId }
+      })
+    ]);
+
+    return { pointages, total };
+  }
+
   async findByDateRange(entrepriseId: number, startDate: Date, endDate: Date): Promise<Pointage[]> {
     return prisma.pointage.findMany({
       where: {

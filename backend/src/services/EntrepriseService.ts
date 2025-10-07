@@ -1,12 +1,14 @@
 import { PrismaClient, Role } from '@prisma/client';
 import type { Entreprise, Employe, Utilisateur, Paiement } from '@prisma/client';
 import { EntrepriseRepository } from '../repository/EntrepriseRepository.js';
+import { UtilisateurService } from './UtilisateurService.js';
 import bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
 export class EntrepriseService {
   private repository = new EntrepriseRepository();
+  private utilisateurService = new UtilisateurService();
 
   async getAll(): Promise<Entreprise[]> {
     return this.repository.findAll();
@@ -57,8 +59,13 @@ export class EntrepriseService {
     return prisma.employe.findMany({ where: { entrepriseId } });
   }
 
-  async getUsers(entrepriseId: number): Promise<Utilisateur[]> {
-    return prisma.utilisateur.findMany({ where: { entrepriseId } });
+  async getUsers(entrepriseId: number, page: number = 1, limit: number = 10, filters: {
+    email?: string;
+    prenom?: string;
+    nom?: string;
+    role?: string;
+  } = {}): Promise<{ utilisateurs: Utilisateur[], total: number }> {
+    return this.utilisateurService.getByEntreprisePaginated(entrepriseId, page, limit, filters);
   }
 
   async getPayments(entrepriseId: number): Promise<Paiement[]> {

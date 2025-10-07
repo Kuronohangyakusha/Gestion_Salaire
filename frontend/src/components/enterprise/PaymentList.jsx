@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { API_URL } from '../../data/ApiData';
+import { toast } from 'react-toastify';
+import api from '../../api/api';
 
 const PaymentList = ({ entrepriseId }) => {
   const [payments, setPayments] = useState([]);
@@ -15,12 +15,7 @@ const PaymentList = ({ entrepriseId }) => {
   const fetchPayments = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/api/paiements/entreprise/${entrepriseId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      const response = await api.get(`/api/paiements/entreprise/${entrepriseId}`);
 
       let filteredPayments = response.data;
 
@@ -90,11 +85,7 @@ const PaymentList = ({ entrepriseId }) => {
 
   const handleDownloadPDF = async (paymentId) => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/api/paiements/${paymentId}/pdf`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        },
+      const response = await api.get(`/api/paiements/${paymentId}/pdf`, {
         responseType: 'blob'
       });
 
@@ -107,7 +98,7 @@ const PaymentList = ({ entrepriseId }) => {
       link.remove();
     } catch (error) {
       console.error('Error downloading PDF:', error);
-      alert('Erreur lors du téléchargement du PDF');
+      toast.error('Erreur lors du téléchargement du PDF');
     }
   };
 

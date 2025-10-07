@@ -16,8 +16,8 @@ export declare class AuthService {
             motDePasse: string;
             prenom: string | null;
             role: import("@prisma/client").$Enums.Role;
-            createdAt: Date;
             entrepriseId: number | null;
+            createdAt: Date;
         };
     }>;
     register(userData: Omit<Utilisateur, 'id'>): Promise<{
@@ -30,8 +30,8 @@ export declare class AuthService {
             motDePasse: string;
             prenom: string | null;
             role: import("@prisma/client").$Enums.Role;
-            createdAt: Date;
             entrepriseId: number | null;
+            createdAt: Date;
         };
     }>;
     refreshToken(token: string): Promise<{

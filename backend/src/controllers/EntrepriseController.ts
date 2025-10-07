@@ -103,8 +103,17 @@ export class EntrepriseController {
         return res.status(400).json({ error: 'ID is required' });
       }
       const entrepriseId = parseInt(idStr);
-      const users = await this.service.getUsers(entrepriseId);
-      res.json(users);
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const filters = {
+        email: req.query.email as string,
+        prenom: req.query.prenom as string,
+        nom: req.query.nom as string,
+        role: req.query.role as string
+      };
+
+      const result = await this.service.getUsers(entrepriseId, page, limit, filters);
+      res.json(result);
     } catch (error) {
       res.status(500).json({ error: 'Internal server error' });
     }

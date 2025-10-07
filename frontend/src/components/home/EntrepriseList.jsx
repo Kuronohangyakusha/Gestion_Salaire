@@ -1,19 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useEntreprise } from '../../contextes/EntrepriseContext';
 import { useUtilisateur } from '../../contextes/UtilisateurContext';
 import { API_URL } from '../../data/ApiData';
 import EntrepriseForm from './EntrepriseForm';
+import Pagination from '../Pagination';
 
 const EntrepriseList = () => {
   const { entreprises, loading, error, deleteEntreprise } = useEntreprise();
   const { user, isSuperAdmin } = useUtilisateur();
   const [showForm, setShowForm] = useState(false);
   const [editingEntreprise, setEditingEntreprise] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
 
   const handleDelete = async (id) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette entreprise ?')) {
+    try {
       await deleteEntreprise(id);
+      toast.success('Entreprise supprimée avec succès');
+    } catch (error) {
+      toast.error('Erreur lors de la suppression de l\'entreprise');
     }
   };
 
@@ -31,6 +38,22 @@ const EntrepriseList = () => {
   const filteredEntreprises = isSuperAdmin()
     ? entreprises // SUPER_ADMIN voit toutes les entreprises
     : entreprises.filter(ent => ent.id === user?.entrepriseId); // Autres rôles voient seulement leur entreprise
+
+  // Pagination
+  const totalPages = Math.ceil(filteredEntreprises.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedEntreprises = filteredEntreprises.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+  // Reset to page 1 if current page exceeds total pages
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
 
   if (!isSuperAdmin() && !user?.entrepriseId) {
     return (
@@ -79,7 +102,7 @@ const EntrepriseList = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredEntreprises.map((entreprise) => (
+          {paginatedEntreprises.map((entreprise) => (
             <div
               key={entreprise.id}
               className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
@@ -88,6 +111,21 @@ const EntrepriseList = () => {
               {entreprise.logo && (
                 <img src={`${API_URL}/uploads/logos/${entreprise.logo}`} alt={`${entreprise.nom} logo`} className="w-16 h-16 mb-2 object-contain" />
               )}
+              <div className="flex items-center space-x-2 mb-2">
+                <div className="flex space-x-1">
+                  <div
+                    className="w-4 h-4 rounded-full border border-gray-300"
+                    style={{ backgroundColor: entreprise.couleurPrimaire || '#4F46E5' }}
+                    title="Couleur primaire"
+                  ></div>
+                  <div
+                    className="w-4 h-4 rounded-full border border-gray-300"
+                    style={{ backgroundColor: entreprise.couleurSecondaire || '#7C3AED' }}
+                    title="Couleur secondaire"
+                  ></div>
+                </div>
+                <span className="text-xs text-gray-500">Couleurs personnalisées</span>
+              </div>
               <p className="text-sm text-gray-500 mb-2">Devise: {entreprise.devise}</p>
               <p className="text-sm text-gray-500 mb-2">Période: {entreprise.typePeriode}</p>
               <p className="text-sm text-gray-500 mb-4">Adresse: {entreprise.adresse}</p>
@@ -118,6 +156,16 @@ const EntrepriseList = () => {
             </div>
           ))}
         </div>
+      )}
+
+      {totalPages > 1 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          totalItems={filteredEntreprises.length}
+          itemsPerPage={itemsPerPage}
+        />
       )}
 
       {showForm && (

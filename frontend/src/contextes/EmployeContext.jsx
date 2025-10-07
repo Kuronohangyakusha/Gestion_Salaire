@@ -15,6 +15,12 @@ export const useEmploye = () => {
 
 export const EmployeProvider = ({ children }) => {
   const [employes, setEmployes] = useState([]);
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalItems: 0,
+    itemsPerPage: 5
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const { token } = useUtilisateur();
@@ -26,18 +32,28 @@ export const EmployeProvider = ({ children }) => {
     },
   });
 
-  const fetchEmployes = async (entrepriseId, filters = {}) => {
+  const fetchEmployes = async (entrepriseId, filters = {}, page = 1, limit = 5) => {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ entrepriseId: entrepriseId.toString() });
+      const params = new URLSearchParams({
+        entrepriseId: entrepriseId.toString(),
+        page: page.toString(),
+        limit: limit.toString()
+      });
       Object.entries(filters).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== '') {
           params.append(key, value.toString());
         }
       });
       const response = await axiosInstance.get(`/api/employes?${params.toString()}`);
-      setEmployes(response.data);
+      setEmployes(response.data.employes || response.data);
+      setPagination({
+        currentPage: page,
+        totalPages: Math.ceil((response.data.total || response.data.length) / limit),
+        totalItems: response.data.total || response.data.length,
+        itemsPerPage: limit
+      });
     } catch (err) {
       setError(err.response?.data?.message || 'Erreur lors du chargement des employés');
     } finally {
@@ -84,14 +100,20 @@ export const EmployeProvider = ({ children }) => {
     }
   };
 
+  const updatePagination = (newPagination) => {
+    setPagination(prev => ({ ...prev, ...newPagination }));
+  };
+
   const value = {
     employes,
+    pagination,
     loading,
     error,
     fetchEmployes,
     createEmploye,
     updateEmploye,
     deleteEmploye,
+    updatePagination,
   };
 
   return (

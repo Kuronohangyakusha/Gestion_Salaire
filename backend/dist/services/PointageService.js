@@ -29,9 +29,10 @@ export class PointageService {
         const existingAttendance = await this.repository.checkTodayAttendance(data.employeId, today);
         if (existingAttendance) {
             // Update existing attendance with departure time
+            const newStatus = this.determineStatus(existingAttendance.heureArrivee, new Date());
             return this.repository.update(existingAttendance.id, {
                 heureDepart: new Date(),
-                statut: this.determineStatus(existingAttendance.heureArrivee, new Date())
+                statut: newStatus
             });
         }
         else {
@@ -56,6 +57,9 @@ export class PointageService {
     }
     async getByEntreprise(entrepriseId) {
         return this.repository.findByEntreprise(entrepriseId);
+    }
+    async getByEntreprisePaginated(entrepriseId, page = 1, limit = 5) {
+        return this.repository.findByEntreprisePaginated(entrepriseId, page, limit);
     }
     async getByDateRange(entrepriseId, startDate, endDate) {
         return this.repository.findByDateRange(entrepriseId, startDate, endDate);
@@ -105,12 +109,9 @@ export class PointageService {
     }
     async validateQRCode(qrData) {
         try {
-            console.log('Validating QR code:', qrData);
             const parsed = JSON.parse(qrData);
-            console.log('Parsed QR data:', parsed);
             // Vérifier que c'est bien un QR code de pointage
             if (parsed.type !== 'attendance' || !parsed.employeId) {
-                console.log('Invalid QR code format');
                 return { employeId: 0, valid: false };
             }
             // Vérifier que l'employé existe toujours et est actif
@@ -119,14 +120,11 @@ export class PointageService {
                 select: { actif: true }
             });
             if (!employee || !employee.actif) {
-                console.log('Employee not found or inactive');
                 return { employeId: parsed.employeId, valid: false };
             }
-            console.log('QR code valid for employee:', parsed.employeId);
             return { employeId: parsed.employeId, valid: true };
         }
         catch (error) {
-            console.error('Error parsing QR code:', error);
             return { employeId: 0, valid: false };
         }
     }

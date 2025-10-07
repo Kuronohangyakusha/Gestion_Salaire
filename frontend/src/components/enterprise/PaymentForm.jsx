@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { API_URL } from '../../data/ApiData';
+import { toast } from 'react-toastify';
+import api from '../../api/api';
+import SearchableSelect from '../SearchableSelect';
 
 const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
   const [formData, setFormData] = useState({
@@ -19,14 +20,9 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
 
   const fetchUnpaidBulletins = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/api/bulletins/entreprise/${entrepriseId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      const response = await api.get(`/api/bulletins/entreprise/${entrepriseId}`);
 
-      // Filter bulletins that are not fully paid
+       
       const unpaidBulletins = response.data.filter(bulletin =>
         bulletin.statut !== 'PAYE'
       );
@@ -40,30 +36,50 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Validation JavaScript
+    if (!formData.bulletinId) {
+      toast.error('Veuillez sélectionner un bulletin');
+      return;
+    }
+
+    if (!formData.montant || parseFloat(formData.montant) <= 0) {
+      toast.error('Veuillez saisir un montant valide');
+      return;
+    }
+
+    const montant = parseFloat(formData.montant);
+    if (montant > remainingAmount) {
+      toast.error('Le montant ne peut pas dépasser le restant à payer');
+      return;
+    }
+
+    if (!formData.mode) {
+      toast.error('Veuillez sélectionner un mode de paiement');
+      return;
+    }
+
+    if (!formData.date) {
+      toast.error('Veuillez sélectionner une date');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
       const paymentData = {
         ...formData,
         montant: parseFloat(formData.montant),
         bulletinId: parseInt(formData.bulletinId)
       };
 
-      const response = await axios.post(`${API_URL}/api/paiements`, paymentData, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      const response = await api.post(`/api/paiements`, paymentData);
 
       const paymentId = response.data.id;
 
       // Télécharger automatiquement le reçu PDF
-      const pdfResponse = await axios.get(`${API_URL}/api/paiements/${paymentId}/pdf`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        },
+      const pdfResponse = await api.get(`/api/paiements/${paymentId}/pdf`, {
         responseType: 'blob'
       });
 
@@ -75,11 +91,12 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
       link.click();
       link.remove();
 
+      toast.success('Paiement enregistré avec succès');
       onPaymentCreated && onPaymentCreated();
       onClose();
     } catch (error) {
       console.error('Error creating payment:', error);
-      setError(error.response?.data?.error || 'Erreur lors de la création du paiement');
+      toast.error(error.response?.data?.error || 'Erreur lors de la création du paiement');
     } finally {
       setLoading(false);
     }
@@ -91,6 +108,19 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
       ...prev,
       [name]: value
     }));
+
+    // Auto-fill montant when bulletin is selected
+    if (name === 'bulletinId' && value) {
+      const bulletin = bulletins.find(b => b.id === parseInt(value));
+      if (bulletin) {
+        const totalPaid = bulletin.paiements?.reduce((sum, p) => sum + p.montant, 0) || 0;
+        const remainingAmount = bulletin.netAPayer - totalPaid;
+        setFormData(prev => ({
+          ...prev,
+          montant: remainingAmount.toString()
+        }));
+      }
+    }
   };
 
   const selectedBulletin = bulletins.find(b => b.id === parseInt(formData.bulletinId));
@@ -116,24 +146,36 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
               <label className="block text-sm font-medium text-gray-700">
                 Bulletin de paie
               </label>
-              <select
-                name="bulletinId"
+              <SearchableSelect
+                options={[
+                  { value: '', label: 'Sélectionner un bulletin' },
+                  ...bulletins.map((bulletin) => {
+                    const paid = bulletin.paiements?.reduce((sum, p) => sum + p.montant, 0) || 0;
+                    const remaining = bulletin.netAPayer - paid;
+                    return {
+                      value: bulletin.id,
+                      label: `${bulletin.employe.nomComplet} - Restant: ${remaining.toLocaleString('fr-FR')} XOF`
+                    };
+                  })
+                ]}
                 value={formData.bulletinId}
-                onChange={handleChange}
-                required
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-              >
-                <option value="">Sélectionner un bulletin</option>
-                {bulletins.map((bulletin) => {
-                  const paid = bulletin.paiements?.reduce((sum, p) => sum + p.montant, 0) || 0;
-                  const remaining = bulletin.netAPayer - paid;
-                  return (
-                    <option key={bulletin.id} value={bulletin.id}>
-                      {bulletin.employe.nomComplet} - Restant: {remaining.toLocaleString('fr-FR')} XOF
-                    </option>
-                  );
-                })}
-              </select>
+                onChange={(value) => {
+                  setFormData(prev => ({ ...prev, bulletinId: value }));
+                  // Auto-fill montant when bulletin is selected
+                  if (value) {
+                    const bulletin = bulletins.find(b => b.id === parseInt(value));
+                    if (bulletin) {
+                      const totalPaid = bulletin.paiements?.reduce((sum, p) => sum + p.montant, 0) || 0;
+                      const remainingAmount = bulletin.netAPayer - totalPaid;
+                      setFormData(prev => ({
+                        ...prev,
+                        montant: remainingAmount.toString()
+                      }));
+                    }
+                  }
+                }}
+                placeholder="Rechercher un bulletin..."
+              />
             </div>
 
             {selectedBulletin && (
@@ -162,10 +204,7 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
                 name="montant"
                 value={formData.montant}
                 onChange={handleChange}
-                required
-                min="0.01"
                 step="0.01"
-                max={remainingAmount}
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
               />
             </div>
@@ -174,19 +213,18 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
               <label className="block text-sm font-medium text-gray-700">
                 Mode de paiement
               </label>
-              <select
-                name="mode"
+              <SearchableSelect
+                options={[
+                  { value: 'ESPECES', label: 'Espèces' },
+                  { value: 'VIREMENT', label: 'Virement' },
+                  { value: 'ORANGE_MONEY', label: 'Orange Money' },
+                  { value: 'WAVE', label: 'Wave' },
+                  { value: 'AUTRE', label: 'Autre' }
+                ]}
                 value={formData.mode}
-                onChange={handleChange}
-                required
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-              >
-                <option value="ESPECES">Espèces</option>
-                <option value="VIREMENT">Virement</option>
-                <option value="ORANGE_MONEY">Orange Money</option>
-                <option value="WAVE">Wave</option>
-                <option value="AUTRE">Autre</option>
-              </select>
+                onChange={(value) => setFormData(prev => ({ ...prev, mode: value }))}
+                placeholder="Sélectionner un mode de paiement..."
+              />
             </div>
 
             <div>
@@ -198,7 +236,6 @@ const PaymentForm = ({ entrepriseId, onClose, onPaymentCreated }) => {
                 name="date"
                 value={formData.date}
                 onChange={handleChange}
-                required
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
               />
             </div>
