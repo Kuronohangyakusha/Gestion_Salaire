@@ -15,6 +15,7 @@ export class PaiementRepository implements IRepository<Paiement> {
       include: {
         bulletin: {
           include: {
+            cycle: true,
             employe: {
               include: {
                 entreprise: true

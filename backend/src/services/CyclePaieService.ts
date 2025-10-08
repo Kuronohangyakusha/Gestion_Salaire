@@ -56,15 +56,68 @@ export class CyclePaieService {
     const employees = await this.employeService.getAllByEntreprise(entrepriseId);
     const activeEmployees = employees.filter(emp => emp.actif);
 
+    // Get cycle info for date range
+    const cycle = await this.repository.findById(cycleId);
+    if (!cycle) return;
+
+    const year = cycle.annee;
+    const month = cycle.mois;
+    const startDate = new Date(year, month - 1, 1);
+    const endDate = new Date(year, month, 0); // Last day of month
+
     for (const employee of activeEmployees) {
+      let brut = employee.montantBase;
+      let joursTravailles: number | null = null;
+
+      if (employee.typeContrat === 'JOURNALIER') {
+        // Calculate days worked for journalier employees
+        const attendances = await prisma.pointage.findMany({
+          where: {
+            employeId: employee.id,
+            date: {
+              gte: startDate,
+              lte: endDate
+            },
+            statut: 'PRESENT'
+          }
+        });
+
+        joursTravailles = attendances.length;
+        brut = employee.montantBase * joursTravailles; // montantBase is daily rate
+      } else if (employee.typeContrat === 'HONORAIRE') {
+        // Calculate hours worked for honoraire employees
+        const attendances = await prisma.pointage.findMany({
+          where: {
+            employeId: employee.id,
+            date: {
+              gte: startDate,
+              lte: endDate
+            },
+            heureArrivee: { not: null },
+            heureDepart: { not: null }
+          }
+        });
+
+        let totalHours = 0;
+        for (const attendance of attendances) {
+          if (attendance.heureArrivee && attendance.heureDepart) {
+            const hoursWorked = (attendance.heureDepart.getTime() - attendance.heureArrivee.getTime()) / (1000 * 60 * 60);
+            totalHours += hoursWorked;
+          }
+        }
+
+        brut = employee.montantBase * totalHours; // montantBase is hourly rate
+        joursTravailles = Math.round(totalHours * 10) / 10; // Store as decimal for hours
+      }
+
       const bulletinData = {
-        brut: employee.montantBase,
+        brut,
         deductions: 0, // Could be calculated based on employee data
-        netAPayer: employee.montantBase, // Simplified calculation
+        netAPayer: brut, // Simplified calculation
         statut: 'EN_ATTENTE' as const,
         employeId: employee.id,
         cycleId: cycleId,
-        joursTravailles: null
+        joursTravailles
       };
 
       await prisma.bulletin.create({ data: bulletinData });
@@ -107,5 +160,103 @@ export class CyclePaieService {
     }
 
     return this.repository.update(cycleId, { statut: 'CLOTURE' });
+  }
+
+  async regenerateBulletins(cycleId: number): Promise<CyclePaie> {
+    // Get the cycle
+    const cycle = await this.repository.findById(cycleId);
+    if (!cycle) {
+      throw new Error('Cycle de paie non trouvé');
+    }
+
+    if (cycle.statut === 'CLOTURE') {
+      throw new Error('Impossible de régénérer les bulletins : le cycle est clôturé');
+    }
+
+    // Get existing bulletins for this cycle
+    const existingBulletins = await this.bulletinRepository.findByCycle(cycleId);
+    const existingEmployeeIds = existingBulletins.map(b => b.employeId);
+
+    // Get all active employees for this entreprise
+    const employees = await this.employeService.getAllByEntreprise(cycle.entrepriseId);
+    const activeEmployees = employees.filter(emp => emp.actif);
+
+    // Find employees who don't have bulletins yet
+    const missingEmployees = activeEmployees.filter(emp => !existingEmployeeIds.includes(emp.id));
+
+    if (missingEmployees.length === 0) {
+      throw new Error('Tous les employés ont déjà des bulletins pour ce cycle');
+    }
+
+    // Generate bulletins for missing employees
+    const year = cycle.annee;
+    const month = cycle.mois;
+    const startDate = new Date(year, month - 1, 1);
+    const endDate = new Date(year, month, 0); // Last day of month
+
+    for (const employee of missingEmployees) {
+      let brut = employee.montantBase;
+      let joursTravailles: number | null = null;
+
+      if (employee.typeContrat === 'JOURNALIER') {
+        // Calculate days worked for journalier employees
+        const attendances = await prisma.pointage.findMany({
+          where: {
+            employeId: employee.id,
+            date: {
+              gte: startDate,
+              lte: endDate
+            },
+            statut: 'PRESENT'
+          }
+        });
+
+        joursTravailles = attendances.length;
+        brut = employee.montantBase * joursTravailles; // montantBase is daily rate
+      } else if (employee.typeContrat === 'HONORAIRE') {
+        // Calculate hours worked for honoraire employees
+        const attendances = await prisma.pointage.findMany({
+          where: {
+            employeId: employee.id,
+            date: {
+              gte: startDate,
+              lte: endDate
+            },
+            heureArrivee: { not: null },
+            heureDepart: { not: null }
+          }
+        });
+
+        let totalHours = 0;
+        for (const attendance of attendances) {
+          if (attendance.heureArrivee && attendance.heureDepart) {
+            const hoursWorked = (attendance.heureDepart.getTime() - attendance.heureArrivee.getTime()) / (1000 * 60 * 60);
+            totalHours += hoursWorked;
+          }
+        }
+
+        brut = employee.montantBase * totalHours; // montantBase is hourly rate
+        joursTravailles = Math.round(totalHours * 10) / 10; // Store as decimal for hours
+      }
+
+      const bulletinData = {
+        brut,
+        deductions: 0, // Could be calculated based on employee data
+        netAPayer: brut, // Simplified calculation
+        statut: 'EN_ATTENTE' as const,
+        employeId: employee.id,
+        cycleId: cycleId,
+        joursTravailles
+      };
+
+      await prisma.bulletin.create({ data: bulletinData });
+    }
+
+    // Return updated cycle with all bulletins
+    const updatedCycle = await this.repository.findById(cycleId);
+    if (!updatedCycle) {
+      throw new Error('Erreur lors de la récupération du cycle mis à jour');
+    }
+    return updatedCycle;
   }
 }

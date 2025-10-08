@@ -1,5 +1,8 @@
 import type { Utilisateur } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { UtilisateurRepository } from '../repository/UtilisateurRepository.js';
+
+const prisma = new PrismaClient();
 
 export class UtilisateurService {
   private repository = new UtilisateurRepository();
@@ -21,6 +24,9 @@ export class UtilisateurService {
   }
 
   async delete(id: number): Promise<void> {
+    // Delete related refresh tokens first
+    await prisma.refreshToken.deleteMany({ where: { userId: id } });
+
     return this.repository.delete(id);
   }
 

@@ -25,6 +25,9 @@ export class EmployeService {
         return this.repository.update(id, data);
     }
     async delete(id) {
+        // Delete related bulletins and pointages first
+        await prisma.bulletin.deleteMany({ where: { employeId: id } });
+        await prisma.pointage.deleteMany({ where: { employeId: id } });
         return this.repository.delete(id);
     }
     async getPayments(employeId) {

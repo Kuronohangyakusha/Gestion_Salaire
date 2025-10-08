@@ -78,7 +78,7 @@ const UserList = ({ entrepriseId }) => {
   const handleCloseForm = () => {
     setShowForm(false);
     setEditingUser(null);
-    fetchUsers(); // Refresh after form close
+    fetchUsers(); 
   };
 
   const handleFilterChange = (e) => {
@@ -87,7 +87,7 @@ const UserList = ({ entrepriseId }) => {
       ...prev,
       [name]: value
     }));
-    // Reset to first page when filters change
+    
     setPagination(prev => ({ ...prev, currentPage: 1 }));
   };
 

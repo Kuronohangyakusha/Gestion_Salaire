@@ -62,6 +62,19 @@ const CyclePaieList = ({ entrepriseId }) => {
     }
   };
 
+  const handleRegenerateBulletins = async (cycleId) => {
+
+    try {
+      await api.post(`/api/cycles-paie/${cycleId}/regenerate-bulletins`);
+
+      fetchCycles();
+      toast.success('Bulletins régénérés avec succès');
+    } catch (error) {
+      console.error('Error regenerating bulletins:', error);
+      toast.error(error.response?.data?.error || 'Erreur lors de la régénération des bulletins');
+    }
+  };
+
   const handleEditBulletin = (bulletin) => {
     // TODO: Implement bulletin editing modal/form
     toast.info(`Modification du bulletin de ${bulletin.employe.nomComplet} - Fonctionnalité à implémenter`);
@@ -205,6 +218,14 @@ const CyclePaieList = ({ entrepriseId }) => {
                           className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm"
                         >
                           Générer bulletins
+                        </button>
+                      )}
+                      {(cycle.bulletins?.length || 0) > 0 && (
+                        <button
+                          onClick={() => handleRegenerateBulletins(cycle.id)}
+                          className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1 rounded text-sm"
+                        >
+                          Régénérer bulletins
                         </button>
                       )}
                       <button

@@ -10,6 +10,7 @@ export class PaiementRepository {
             include: {
                 bulletin: {
                     include: {
+                        cycle: true,
                         employe: {
                             include: {
                                 entreprise: true

@@ -8,6 +8,7 @@ export declare class CyclePaieController {
     delete(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     getByEntreprise(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     generateBulletins(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
+    regenerateBulletins(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     closeCycle(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
 }
 //# sourceMappingURL=CyclePaieController.d.ts.map

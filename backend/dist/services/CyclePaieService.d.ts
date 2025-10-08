@@ -12,5 +12,6 @@ export declare class CyclePaieService {
     private generateBulletinsForCycle;
     generateBulletins(cycleId: number): Promise<CyclePaie>;
     closeCycle(cycleId: number): Promise<CyclePaie>;
+    regenerateBulletins(cycleId: number): Promise<CyclePaie>;
 }
 //# sourceMappingURL=CyclePaieService.d.ts.map

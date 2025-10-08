@@ -5,7 +5,7 @@ const router = Router();
 const controller = new UtilisateurController();
 router.get('/', authenticateToken, (req, res) => controller.getAll(req, res));
 router.get('/:id', authenticateToken, (req, res) => controller.getById(req, res));
-router.post('/', authenticateToken, authorizeRoles('ADMIN'), (req, res) => controller.create(req, res));
+router.post('/', authenticateToken, authorizeRoles('SUPER_ADMIN', 'ADMIN'), (req, res) => controller.create(req, res));
 router.put('/:id', authenticateToken, (req, res) => controller.update(req, res));
 router.delete('/:id', authenticateToken, (req, res) => controller.delete(req, res));
 // Auth routes (public)

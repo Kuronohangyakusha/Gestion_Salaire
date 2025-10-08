@@ -39,7 +39,7 @@ const EmployeDetails = ({ employe, onClose }) => {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
-      setAttendances(response.data.slice(0, 10)); // Show last 10 attendances
+      setAttendances(response.data.slice(0, 10));
     } catch (error) {
       console.error('Error fetching attendances:', error);
     }
@@ -48,45 +48,46 @@ const EmployeDetails = ({ employe, onClose }) => {
   if (!employe) return null;
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-        <div className="mt-3">
-          <h3 className="text-lg font-medium text-gray-900 mb-4">
-            Détails de l'employé
-          </h3>
-          <div className="space-y-4">
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm overflow-y-auto h-full w-full z-50 flex items-start justify-center p-4">
+      <div className="relative w-full max-w-5xl my-8 bg-white rounded-2xl shadow-2xl">
+        {/* Header */}
+        <div className="sticky top-0 z-10 bg-white border-b border-gray-100 rounded-t-2xl px-8 py-6">
+          <div className="flex items-center justify-between">
             <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Nom complet
-              </label>
-              <p className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50">
+              <h2 className="text-2xl font-semibold text-gray-900">
                 {employe.nomComplet}
-              </p>
+              </h2>
+              <p className="text-sm text-gray-500 mt-1">{employe.poste}</p>
             </div>
+            <button
+              onClick={onClose}
+              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
+            >
+              <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Poste
-              </label>
-              <p className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50">
-                {employe.poste}
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
+        {/* Content */}
+        <div className="px-8 py-6 space-y-8">
+          {/* Informations principales */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Type de contrat
               </label>
-              <p className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50">
+              <p className="text-base text-gray-900 font-medium">
                 {employe.typeContrat}
               </p>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Montant de base (XOF)
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Montant de base
               </label>
-              <p className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50">
+              <p className="text-base text-gray-900 font-medium">
                 {new Intl.NumberFormat('fr-FR', {
                   style: 'currency',
                   currency: 'XOF',
@@ -94,156 +95,177 @@ const EmployeDetails = ({ employe, onClose }) => {
               </p>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
+            <div className="space-y-1 md:col-span-2">
+              <label className="text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Coordonnées
               </label>
-              <p className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50">
+              <p className="text-base text-gray-900">
                 {employe.coordonnees || 'Non spécifié'}
               </p>
             </div>
 
-            <div className="flex items-center space-x-6">
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  checked={employe.actif}
-                  disabled
-                  className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
-                />
-                <label className="ml-2 block text-sm text-gray-900">
-                  Employé actif
-                </label>
+            <div className="flex items-center space-x-8 md:col-span-2">
+              <div className="flex items-center space-x-3">
+                <div className={`w-2 h-2 rounded-full ${employe.actif ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                <span className="text-sm text-gray-700">
+                  {employe.actif ? 'Employé actif' : 'Inactif'}
+                </span>
               </div>
-
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  checked={employe.statut}
-                  disabled
-                  className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
-                />
-                <label className="ml-2 block text-sm text-gray-900">
-                  Statut valide
-                </label>
+              <div className="flex items-center space-x-3">
+                <div className={`w-2 h-2 rounded-full ${employe.statut ? 'bg-blue-500' : 'bg-gray-300'}`}></div>
+                <span className="text-sm text-gray-700">
+                  {employe.statut ? 'Statut valide' : 'Statut invalide'}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="mt-6">
-            <h4 className="text-lg font-medium text-gray-900 mb-4">Historique des paiements</h4>
+          {/* QR Code et Stats */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-gray-50 rounded-xl p-6">
+              <EmployeeQRCode
+                employeId={employe.id}
+                employeName={employe.nomComplet}
+              />
+            </div>
+            <div className="bg-gray-50 rounded-xl p-6">
+              <EmployeeAttendanceStats
+                employeId={employe.id}
+                year={new Date().getFullYear()}
+                month={new Date().getMonth() + 1}
+              />
+            </div>
+          </div>
+
+          {/* Historique des paiements */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-900">
+              Historique des paiements
+            </h3>
             {loading ? (
-              <div className="text-center py-4">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
-                <p className="mt-2 text-gray-600">Chargement...</p>
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="w-10 h-10 border-3 border-gray-200 border-t-blue-600 rounded-full animate-spin"></div>
+                <p className="mt-4 text-sm text-gray-500">Chargement des paiements...</p>
               </div>
             ) : payments.length === 0 ? (
-              <p className="text-gray-500">Aucun paiement trouvé</p>
+              <div className="text-center py-12 bg-gray-50 rounded-xl">
+                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <p className="mt-4 text-sm text-gray-500">Aucun paiement trouvé</p>
+              </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Date
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Montant
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Mode
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Cycle
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {payments.map((payment) => (
-                      <tr key={payment.id}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {new Date(payment.date).toLocaleDateString('fr-FR')}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {new Intl.NumberFormat('fr-FR', {
-                            style: 'currency',
-                            currency: 'XOF',
-                          }).format(payment.montant)}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {payment.mode}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {payment.bulletin.cycle.annee}-{payment.bulletin.cycle.mois}
-                        </td>
+              <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-100">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                          Date
+                        </th>
+                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                          Montant
+                        </th>
+                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                          Mode
+                        </th>
+                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                          Cycle
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {payments.map((payment) => (
+                        <tr key={payment.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {new Date(payment.date).toLocaleDateString('fr-FR')}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {new Intl.NumberFormat('fr-FR', {
+                              style: 'currency',
+                              currency: 'XOF',
+                            }).format(payment.montant)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                              {payment.mode}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {payment.bulletin.cycle.annee}-{payment.bulletin.cycle.mois}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
 
+          {/* Pointages récents */}
           {attendances.length > 0 && (
-            <div className="mt-6">
-              <h4 className="text-lg font-medium text-gray-900 mb-4">Pointages récents</h4>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Arrivée</th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Départ</th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {attendances.map((attendance) => (
-                      <tr key={attendance.id}>
-                        <td className="px-4 py-2 text-sm text-gray-900">
-                          {new Date(attendance.date).toLocaleDateString('fr-FR')}
-                        </td>
-                        <td className="px-4 py-2 text-sm text-gray-500">
-                          {attendance.heureArrivee ? new Date(attendance.heureArrivee).toLocaleTimeString('fr-FR') : '-'}
-                        </td>
-                        <td className="px-4 py-2 text-sm text-gray-500">
-                          {attendance.heureDepart ? new Date(attendance.heureDepart).toLocaleTimeString('fr-FR') : '-'}
-                        </td>
-                        <td className="px-4 py-2 text-sm">
-                          <span className={`inline-block px-2 py-1 text-xs rounded-full ${
-                            attendance.statut === 'PRESENT' ? 'bg-green-100 text-green-800' :
-                            attendance.statut === 'RETARD' ? 'bg-yellow-100 text-yellow-800' :
-                            'bg-red-100 text-red-800'
-                          }`}>
-                            {attendance.statut === 'PRESENT' ? 'Présent' :
-                             attendance.statut === 'RETARD' ? 'Retard' : 'Absent'}
-                          </span>
-                        </td>
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-gray-900">
+                Pointages récents
+              </h3>
+              <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-100">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                          Date
+                        </th>
+                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                          Arrivée
+                        </th>
+                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                          Départ
+                        </th>
+                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                          Statut
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {attendances.map((attendance) => (
+                        <tr key={attendance.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {new Date(attendance.date).toLocaleDateString('fr-FR')}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {attendance.heureArrivee ? new Date(attendance.heureArrivee).toLocaleTimeString('fr-FR') : '—'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {attendance.heureDepart ? new Date(attendance.heureDepart).toLocaleTimeString('fr-FR') : '—'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                              attendance.statut === 'PRESENT' ? 'bg-green-50 text-green-700' :
+                              attendance.statut === 'RETARD' ? 'bg-yellow-50 text-yellow-700' :
+                              'bg-red-50 text-red-700'
+                            }`}>
+                              {attendance.statut === 'PRESENT' ? 'Présent' :
+                               attendance.statut === 'RETARD' ? 'Retard' : 'Absent'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
+        </div>
 
-          <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <EmployeeQRCode
-              employeId={employe.id}
-              employeName={employe.nomComplet}
-            />
-            <EmployeeAttendanceStats
-              employeId={employe.id}
-              year={new Date().getFullYear()}
-              month={new Date().getMonth() + 1}
-            />
-          </div>
-
-          <div className="flex justify-end mt-4">
+        {/* Footer */}
+        <div className="sticky bottom-0 bg-white border-t border-gray-100 rounded-b-2xl px-8 py-4">
+          <div className="flex justify-end">
             <button
-              type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 border border-transparent rounded-md hover:bg-indigo-700"
+              className="px-6 py-2.5 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors shadow-sm"
             >
               Fermer
             </button>

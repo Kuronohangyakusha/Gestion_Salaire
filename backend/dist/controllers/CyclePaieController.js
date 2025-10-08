@@ -95,6 +95,21 @@ export class CyclePaieController {
             res.status(500).json({ error: error.message || 'Erreur lors de la génération des bulletins' });
         }
     }
+    async regenerateBulletins(req, res) {
+        try {
+            const idStr = req.params.id;
+            if (!idStr) {
+                return res.status(400).json({ error: 'ID is required' });
+            }
+            const id = parseInt(idStr);
+            const cycle = await this.service.regenerateBulletins(id);
+            res.json(cycle);
+        }
+        catch (error) {
+            console.error('Error regenerating bulletins:', error);
+            res.status(500).json({ error: error.message || 'Erreur lors de la régénération des bulletins' });
+        }
+    }
     async closeCycle(req, res) {
         try {
             const idStr = req.params.id;
